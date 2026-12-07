@@ -11,7 +11,7 @@ jobs:
   build:
     name: iOS App & Framework
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -36,7 +36,21 @@ jobs:
       - name: Prepare Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
-          cache-read-only: true
+          cache-read-only: false
+
+      - name: Cache Kotlin Native toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.konan
+          key: konan-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            konan-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Compile iOS release framework
+        env:
+          CONFIGURATION: Release
+          ORG_GRADLE_PROJECT_metrolist.verifyPackaging: "false"
+        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --console=plain
 
       - name: Build unsigned WeBoss IPA
         env:

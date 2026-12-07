@@ -11,6 +11,8 @@ import tempfile
 
 def main():
     repository = Path(__file__).resolve().parents[1]
+    bash = shutil.which("bash")
+    assert bash, "Bash is required for the iOS build checks"
     callers = []
     for workflow in (repository / ".github/workflows").glob("*.yml"):
         text = "\n".join(line for line in workflow.read_text().splitlines() if not line.lstrip().startswith("#"))
@@ -25,7 +27,11 @@ def main():
     assert callers, "No iOS workflow callers checked"
 
     verify = (repository / ".github/workflows/build-ios.yml").read_text()
-    assert "      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}" in verify
+    assert "    runs-on: macos-26" in verify
+    assert "    timeout-minutes: 90" in verify
+    assert "      - name: Cache Kotlin Native toolchain" in verify
+    assert "      - name: Compile iOS release framework" in verify
+    assert "./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --console=plain" in verify
     assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
     ci = (repository / ".github/workflows/ci.yml").read_text()
     assert "uses: ./.github/actions/ci-changes" in ci
@@ -129,11 +135,11 @@ def main():
         xcode.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$BUILD_TEST_ARGS"\nexit 77\n')
         xcode.chmod(0o755)
         args_file = root / "arguments"
-        env = dict(os.environ, PATH=f'{root / "bin"}:{os.environ["PATH"]}', BUILD_TEST_ARGS=str(args_file))
+        env = dict(os.environ, PATH=os.pathsep.join((str(root / "bin"), os.environ["PATH"])), BUILD_TEST_ARGS=str(args_file))
         for version in ("14.0.0-a16", "14.0.0-rc.test-42", "14.0.0"):
             (root / "gradle.properties").write_text(f"appVersion={version}\n")
             header = root / "version.h"
-            subprocess.run(["bash", str(root / "scripts/ios_version.sh"), str(header)], check=True)
+            subprocess.run([bash, str(root / "scripts/ios_version.sh"), str(header)], check=True)
             assert header.read_text() == "#define METROLIST_VERSION 14.0.0\n"
             plist = subprocess.run(
                 ["cpp", "-P", "-traditional-cpp", "-include", str(header),
@@ -149,7 +155,7 @@ def main():
                 ("--sim", "Debug", "build"),
                 ("--device", "Debug", "build"),
             ):
-                result = subprocess.run(["bash", str(script), option], env=env, capture_output=True, text=True)
+                result = subprocess.run([bash, str(script), option], env=env, capture_output=True, text=True)
                 assert result.returncode == 77, (option, result.stdout, result.stderr)
                 args = args_file.read_text().splitlines()
                 assert args[0] == command, (option, args)
@@ -163,11 +169,11 @@ def main():
         assert subprocess.run(["bash", str(root / "scripts/ios_version.sh")], capture_output=True).returncode != 0
         xcode.unlink()
         for name in ("dirname", "mkdir"):
-            (root / "bin" / name).symlink_to(shutil.which(name))
+            shutil.copy2(shutil.which(name), root / "bin" / Path(shutil.which(name)).name)
         env["PATH"] = str(root / "bin")
         for ci in ("", "true"):
             env["CI"] = ci
-            result = subprocess.run([shutil.which("bash"), str(script), "--sim"], env=env, capture_output=True, text=True)
+            result = subprocess.run([bash, str(script), "--sim"], env=env, capture_output=True, text=True)
             assert result.returncode != 0
             assert "requires macOS" in result.stderr
     print("iOS build configuration checks passed")
