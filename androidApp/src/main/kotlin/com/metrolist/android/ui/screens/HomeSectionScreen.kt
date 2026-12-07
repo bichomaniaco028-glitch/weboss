@@ -49,6 +49,10 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isAvailableOffline
 import com.metrolist.shared.model.isVideoShelf
 import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.settings.HiddenHomeItems
+import com.metrolist.shared.settings.HiddenLibraryItemType
+import com.metrolist.shared.settings.HomeContentFilter
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.screens.BrowseContent
 import com.metrolist.shared.ui.screens.HomeShelfBuilder
@@ -108,7 +112,20 @@ fun HomeSectionScreen(
     val model = pageViewModel.shared
     val blockedVersion by BlockedContent.version.collectAsState()
     val page = model.page
-    val visiblePage = remember(page, blockedVersion) { page.copy(sections = BlockedContent.filterSections(page.sections)) }
+    val hiddenHomeItemsJson = Settings.shared.hiddenHomeItemsJson
+    val songFilter =
+        remember(hiddenHomeItemsJson) {
+            HiddenHomeItems
+                .all()
+                .filter { it.type == HiddenLibraryItemType.OTHER }
+                .takeIf { it.isNotEmpty() }
+                ?.let(::HomeContentFilter)
+        }
+    val visiblePage =
+        remember(page, blockedVersion, songFilter) {
+            val sections = BlockedContent.filterSections(page.sections)
+            page.copy(sections = songFilter?.filterSections(sections) ?: sections)
+        }
     val playerConnection = LocalPlayerConnection.current
     val currentSong = playerConnection?.currentSong?.collectAsState() ?: remember { mutableStateOf(null) }
     val isPlaying = playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }

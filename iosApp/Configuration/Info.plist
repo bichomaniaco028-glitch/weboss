@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Metrolist</string>
+    <string>$(WEBOSS_DISPLAY_NAME)</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>$(PRODUCT_NAME)</string>
+    <string>$(WEBOSS_DISPLAY_NAME)</string>
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
@@ -41,9 +41,11 @@
     <key>NSBonjourServices</key>
     <array>
         <string>_metrolist-connect._tcp.</string>
+        <string>_fcast._tcp</string>
+        <string>_googlecast._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Metrolist uses the local network to find nearby devices for Device Connect.</string>
+    <string>$(WEBOSS_DISPLAY_NAME) uses the local network to find nearby devices for Device Connect and casting.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -76,7 +78,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Metrolist uses the microphone to recognize music playing nearby.</string>
+    <string>$(WEBOSS_DISPLAY_NAME) uses the microphone to recognize music playing nearby.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
@@ -84,12 +86,5 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
-    <key>NSBonjourServices</key>
-    <array>
-        <string>_fcast._tcp</string>
-        <string>_googlecast._tcp</string>
-    </array>
-    <key>NSLocalNetworkUsageDescription</key>
-    <string>Metrolist uses the local network to find nearby cast devices.</string>
 </dict>
 </plist>

@@ -4,6 +4,7 @@
 //
 
 PRODUCT_NAME = Metrolist
+WEBOSS_DISPLAY_NAME = WeBoss
 PRODUCT_BUNDLE_IDENTIFIER = com.metrolist.MetrolistApp
 METROLIST_APP_GROUP_ID = group.com.metrolist.MetrolistApp
 CODE_SIGN_ENTITLEMENTS = Configuration/iosApp.entitlements

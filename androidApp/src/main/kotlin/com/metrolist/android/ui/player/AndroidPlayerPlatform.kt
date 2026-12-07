@@ -48,6 +48,7 @@ import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
+import com.metrolist.android.utils.isAndroidAutomotive
 import com.metrolist.android.ui.screens.PlayerDeviceConnectSheet
 import com.metrolist.android.ui.theme.SystemBarAppearance
 import com.metrolist.android.utils.shareImage
@@ -99,6 +100,7 @@ class AndroidPlayerPlatform(
     override val supportsPictureInPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     override val supportsVideoPlayback = true
     override val supportsCasting = true
+    override val usesWeBossPortraitControls = activity?.isAndroidAutomotive() != true
 
     @Composable
     override fun isListenTogetherGuest(): Boolean {

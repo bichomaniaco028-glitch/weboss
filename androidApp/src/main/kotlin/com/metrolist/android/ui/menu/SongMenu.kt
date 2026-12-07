@@ -30,6 +30,7 @@ import com.metrolist.shared.generated.resources.refetch_desc
 import com.metrolist.shared.generated.resources.removed_dislike
 import com.metrolist.shared.generated.resources.share_song
 import com.metrolist.shared.generated.resources.song_updated
+import com.metrolist.shared.generated.resources.stop_recommending_song
 import com.metrolist.shared.generated.resources.suggested_to_host
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
@@ -84,6 +85,7 @@ fun SongMenu(
     trailingPrimaryActions: List<PlayerMenuAction> = emptyList(),
     showEditAction: Boolean = true,
     onHideFromLibrary: (() -> Unit)? = null,
+    onHideFromHome: (() -> Unit)? = null,
 ) {
     val suggestedToHostText = stringResource(Res.string.suggested_to_host)
 
@@ -204,6 +206,15 @@ fun SongMenu(
             trailingPrimaryActions = trailingPrimaryActions,
             additionalActions =
                 listOfNotNull(
+                    onHideFromHome?.let { hide ->
+                        PlayerMenuAction(
+                            MetrolistIcons.Filled.VisibilityOff,
+                            stringResource(Res.string.stop_recommending_song),
+                        ) {
+                            hide()
+                            onDismiss()
+                        }
+                    },
                     onRefetch?.let {
                         PlayerMenuAction(
                             MetrolistIcons.Outlined.Refresh,

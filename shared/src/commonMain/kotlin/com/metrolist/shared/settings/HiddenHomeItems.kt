@@ -24,7 +24,7 @@ object HiddenHomeItems {
     fun all(): List<HiddenLibraryItem> = store.all()
 
     fun hide(item: YTItem) {
-        require(item is ArtistItem || item is PodcastItem)
+        require(item is ArtistItem || item is PodcastItem || item is SongItem && !item.isPodcast)
         val hiddenItem = HiddenLibraryItem.from(item)
         store.hide(hiddenItem)
         _hidden.tryEmit(hiddenItem)
@@ -44,6 +44,8 @@ class HomeContentFilter(
     private val artistNames = artists.mapTo(mutableSetOf()) { it.title.trim().lowercase() }
     private val podcastIds =
         items.filter { it.type == HiddenLibraryItemType.PODCAST }.mapTo(mutableSetOf()) { it.id.removePrefix("VL") }
+    // Songs are stored as OTHER because the Home store otherwise contains only artists and podcasts.
+    private val songIds = items.filter { it.type == HiddenLibraryItemType.OTHER }.mapTo(mutableSetOf()) { it.id }
 
     private fun hidesArtist(artist: ArtistTiny?): Boolean =
         artist != null &&
@@ -66,7 +68,8 @@ class HomeContentFilter(
             }
 
             is SongItem -> {
-                hidesArtist((item.canonicalArtists?.takeIf { it.isNotEmpty() } ?: item.artists).firstOrNull()) ||
+                item.id in songIds ||
+                    hidesArtist((item.canonicalArtists?.takeIf { it.isNotEmpty() } ?: item.artists).firstOrNull()) ||
                     hidesPodcast(item.podcastId) ||
                     (item.isPodcast && (hidesPodcast(item.album?.id) || hidesPodcast(item.artists.firstOrNull()?.id)))
             }

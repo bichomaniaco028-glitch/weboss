@@ -990,6 +990,10 @@ fun PlayerScreen(
     val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
+    val useWeBossPortraitSongActions =
+        platform.usesWeBossPortraitControls && !isTv && !isLandscape && windowWidth < 600.dp &&
+            !isInPipMode && !isFullscreen && !isVideoModeActive && !uiState.isLyricsVisible
+    val useWeBossPortraitControls = useWeBossPortraitSongActions && !usesFullscreenThumbnail
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
     val canvasLayers = remember(artworkAllowedOnNetwork) { CanvasLayers() }
@@ -1053,7 +1057,7 @@ fun PlayerScreen(
     LaunchedEffect(currentSong?.appleMusicAnimatedCoverUrl) {
         canvasLayers.failed = canvasLayers.failed.filterNot { it.first == CanvasContentSource.APPLE_MUSIC.name }.toSet()
     }
-    val playerBackground = Settings.shared.playerBackgroundStyle
+    val playerBackground = if (useWeBossPortraitControls) PlayerBackgroundStyle.SOLID else Settings.shared.playerBackgroundStyle
     val useRoundedRectPlayButton = Settings.shared.useRoundedRectPlayButton
     val playPauseFocusRequester = remember { FocusRequester() }
     val lyricsFullscreen = uiState.isLyricsVisible && uiState.isLyricsExpanded
@@ -1096,7 +1100,9 @@ fun PlayerScreen(
             !uiState.isLyricsVisible
     val textBackgroundColor by animateColorAsState(
         targetValue =
-            if (
+            if (useWeBossPortraitControls) {
+                Color.White
+            } else if (
                 isCanvasBackdropVisible ||
                 (
                     usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
@@ -1165,15 +1171,7 @@ fun PlayerScreen(
         }
     }
 
-    val backgroundColor =
-        when (playerBackground) {
-            PlayerBackgroundStyle.BLURRED_ARTWORK,
-            PlayerBackgroundStyle.GRADIENT,
-            PlayerBackgroundStyle.ANIMATED_GRADIENT,
-            PlayerBackgroundStyle.SOLID,
-            PlayerBackgroundStyle.LIQUID,
-            -> MaterialTheme.colorScheme.surfaceContainer
-        }
+    val backgroundColor = if (useWeBossPortraitControls) Color.Black else MaterialTheme.colorScheme.surfaceContainer
 
     val (sideButtonContainerColor, sideButtonContentColor) =
         if (isCanvasBackdropVisible) {
@@ -1770,6 +1768,7 @@ fun PlayerScreen(
                         } else {
                             // Split-screen windows can be shorter than the controls; scroll instead of overlapping them.
                             val portraitScroll = rememberScrollState()
+                            val showWeBossSongActions = useWeBossPortraitSongActions && currentSong != null && !canvasMinimalUi
                             val scrollsPortrait = maxHeight < MinPortraitPlayerHeight
                             // Open on the playback controls; the bottom bar would otherwise cover them.
                             LaunchedEffect(scrollsPortrait) {
@@ -2557,10 +2556,10 @@ fun PlayerScreen(
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.width(12.dp))
+                                    if (!showWeBossSongActions) Spacer(modifier = Modifier.width(12.dp))
 
                                     AnimatedVisibility(
-                                        visible = !canvasMinimalUi,
+                                        visible = !canvasMinimalUi && !showWeBossSongActions,
                                         enter =
                                             expandHorizontally(animationSpec = canvasSpatialSpec) +
                                                 fadeIn(animationSpec = canvasEffectsSpec),
@@ -2635,6 +2634,20 @@ fun PlayerScreen(
                                     }
                                 }
 
+                                if (showWeBossSongActions && currentSong != null) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    WeBossSongActions(
+                                        song = remember(currentSong) { currentSong.toSongItem() },
+                                        isLiked = isLiked,
+                                        enabled = displaysPlayingSong,
+                                        onLike = toggleDisplayedLike,
+                                        onShare = shareDisplayedSong,
+                                        onCopyLink = copyDisplayedSongLink,
+                                        onStartRadio = viewModel::startRadio.takeUnless { isListenTogetherGuest },
+                                        onShowMore = if (playerType == PlayerType.CLASSIC) ({ showPlayerMenu = true }) else null,
+                                    )
+                                }
+
                                 playerControlsTransition.AnimatedVisibility(
                                     visible = { (expanded, _) -> !expanded || showControlsInFullscreen },
                                     enter = canvasControlsEnter,
@@ -2667,8 +2680,26 @@ fun PlayerScreen(
                                         if (!isListenTogetherGuest) {
                                             Spacer(modifier = Modifier.height(8.dp))
 
-                                            when (playerType) {
-                                                PlayerType.CLASSIC -> {
+                                            when {
+                                                useWeBossPortraitControls && showWeBossSongActions && playerType == PlayerType.MODERN -> {
+                                                    WeBossPlaybackControls(
+                                                        isPlaying = isPlaying,
+                                                        isLoading = isPlayerLoading && contentActive &&
+                                                            !hasVisibleVideoTransitionIndicator,
+                                                        playPauseFocusRequester = playPauseFocusRequester,
+                                                        onPrevious = {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            viewModel.previous()
+                                                        },
+                                                        onPlayPause = viewModel::togglePlayPause,
+                                                        onNext = {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            viewModel.next()
+                                                        },
+                                                    )
+                                                }
+
+                                                playerType == PlayerType.CLASSIC -> {
                                                     VintageClassicControls(
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                         text =
@@ -2740,7 +2771,7 @@ fun PlayerScreen(
                                                     )
                                                 }
 
-                                                PlayerType.VINTAGE -> {
+                                                playerType == PlayerType.VINTAGE -> {
                                                     VintagePlayerControls(
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                         text = vintagePlayerControlsText(),
@@ -2771,7 +2802,7 @@ fun PlayerScreen(
                                                     )
                                                 }
 
-                                                PlayerType.MODERN -> {
+                                                else -> {
                                                     PlayerPrimaryControls(
                                                         isPlaying = isPlaying,
                                                         isLoading = isPlayerLoading && contentActive,

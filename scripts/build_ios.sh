@@ -96,6 +96,7 @@ if [[ "$mode" == "ipa" ]]; then
   executable="$app_bundle/$executable_name"
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$app_info")" == "iphoneos" ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app_info")" == "$bundle_id" ]]
+  [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app_info")" == "WeBoss" ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app_info")" == "$marketing_version" ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app_info")" == "$build_version" ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$app_info")" == "true" ]]

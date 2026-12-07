@@ -46,8 +46,10 @@ import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.PodcastItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
+import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.refetchSongMetadata
 import com.metrolist.shared.model.toSongItem
+import com.metrolist.shared.settings.HiddenHomeItems
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
@@ -173,6 +175,12 @@ internal fun HomeItemMenu(
                         },
                     onGoToArtist = onNavigateToArtist,
                     onShowInfo = { detailsSong = song },
+                    onHideFromHome =
+                        if (item is SongItem && !item.isPodcast) {
+                            { HiddenHomeItems.hide(item) }
+                        } else {
+                            null
+                        },
                     onRefetch = {
                         scope.launch {
                             val refreshed = refetchSongMetadata(database, musicVideoResolver, song)

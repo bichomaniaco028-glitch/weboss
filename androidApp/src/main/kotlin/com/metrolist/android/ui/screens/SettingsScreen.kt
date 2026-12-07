@@ -353,7 +353,6 @@ fun SettingsScreen(
                 add(SettingsPageId.UPDATES)
                 add(SettingsPageId.UPDATE_DETAILS)
             }
-            add(SettingsPageId.ABOUT)
             add(SettingsPageId.SUPPORTED_LINKS)
             if (SharedPreferences.shared.devtoolsUnlocked) {
                 add(SettingsPageId.DEVTOOLS)

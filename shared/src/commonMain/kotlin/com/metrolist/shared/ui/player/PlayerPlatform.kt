@@ -26,6 +26,7 @@ interface PlayerPlatform {
     val supportsPictureInPicture: Boolean
     val supportsVideoPlayback: Boolean
     val supportsCasting: Boolean
+    val usesWeBossPortraitControls: Boolean get() = false
 
     fun canvasCacheKey(
         songId: String,

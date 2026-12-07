@@ -83,6 +83,7 @@ internal class MobilePlayerPlatform(
     override val supportsPictureInPicture = false
     override val supportsVideoPlayback = true
     override val supportsCasting = false
+    override val usesWeBossPortraitControls = true
 
     @Composable
     override fun isListenTogetherGuest(): Boolean {
