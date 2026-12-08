@@ -252,7 +252,6 @@ import com.metrolist.shared.ui.player.collectWhilePlayerActive
 import com.metrolist.shared.ui.screens.AboutScreen
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.SearchScreen
-import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.screens.homeContentText
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.searchScreenText
@@ -836,6 +835,7 @@ fun MobileApp(
                             selectedTab == MobileRoute.Library ||
                             selectedTab == MobileRoute.EasterEgg
                     )
+            val useBlackLibrary = darkTheme && routeStack.isEmpty() && selectedTab == MobileRoute.Library
             AdaptiveNavigationScaffold(
                 layout = adaptiveLayout,
                 items = navigationItems,
@@ -847,7 +847,7 @@ fun MobileApp(
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = if (pureBlack || useBlackLibrary) Color.Black else MaterialTheme.colorScheme.surface,
             ) {
                 Scaffold(
                     snackbarHost = {
@@ -865,7 +865,7 @@ fun MobileApp(
                     },
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (pureBlack || useBlackLibrary) Color.Black else MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
                             TopAppBar(
@@ -965,6 +965,7 @@ fun MobileApp(
                                                 },
                                                 showStatistics = true,
                                                 showIntegrations = true,
+                                                useWeBossProfile = true,
                                             )
                                         }
                                     }
@@ -972,7 +973,7 @@ fun MobileApp(
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
-                                            if (pureBlack) {
+                                            if (pureBlack || useBlackLibrary) {
                                                 Color.Black
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
@@ -1457,7 +1458,6 @@ fun MobileApp(
                                                         SettingsPageId.STORAGE,
                                                         SettingsPageId.BACKUP_RESTORE,
                                                         SettingsPageId.ABOUT,
-                                                        SettingsPageId.DISCORD,
                                                         SettingsPageId.LAST_FM,
                                                         SettingsPageId.LISTEN_BRAINZ,
                                                     ),
@@ -1993,8 +1993,6 @@ fun MobileApp(
                     },
                 )
             }
-
-            SupportPrompt()
 
             PopupVisibility(visible = showContinuePlaybackPrompt) {
                 AlertDialog(

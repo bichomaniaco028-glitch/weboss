@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -31,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -48,6 +50,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -72,6 +76,10 @@ import com.metrolist.shared.generated.resources.account_login_with_token_hint
 import com.metrolist.shared.generated.resources.account_logout_confirm
 import com.metrolist.shared.generated.resources.account_logout_message
 import com.metrolist.shared.generated.resources.account_menu_license
+import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.credits_license_name
+import com.metrolist.shared.generated.resources.privacy_diagnostics
+import com.metrolist.shared.generated.resources.profile
 import com.metrolist.shared.generated.resources.account_menu_title
 import com.metrolist.shared.generated.resources.account_sign_in
 import com.metrolist.shared.generated.resources.account_user_icon
@@ -235,19 +243,17 @@ internal fun AccountMenuContent(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    useWeBossProfile: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showLicenseDialog by remember { mutableStateOf(false) }
     val showHistory = onNavigateToHistory != null
     val statisticsVisible = showStatistics && onNavigateToStatistics != null
     val copyDiagnostics = rememberCopyAppDiagnostics(isSignedIn = isSignedIn)
 
-    Column(
-        modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AccountMenuGroup(Modifier.expressiveEntrance(0)) {
-            AccountMenuHero(
+    val hero: @Composable () -> Unit = {
+        AccountMenuHero(
                 isSignedIn = isSignedIn,
                 accountName = accountName,
                 accountSubtitle = accountSubtitle,
@@ -262,7 +268,9 @@ internal fun AccountMenuContent(
                 isLoggingOut = isLoggingOut,
                 initialFocusRequester = initialFocusRequester,
                 focusModifier = focusModifier,
-            )
+        )
+    }
+    val tokenRow: @Composable () -> Unit = {
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
             val tokenShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
@@ -294,9 +302,45 @@ internal fun AccountMenuContent(
                     color = colorScheme.onSurfaceVariant,
                 )
             }
+    }
+
+    Column(
+        modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (useWeBossProfile) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).background(Color(0xFF777777), CircleShape))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.profile), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = { onDismiss {} }, enabled = !isLoggingOut) {
+                    Icon(MetrolistIcons.Outlined.Close, stringResource(Res.string.close), tint = Color.White)
+                }
+            }
+            hero()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (statisticsVisible && onNavigateToStatistics != null) {
+                    WeBossProfileTile(MetrolistIcons.Filled.SsidChart, stringResource(Res.string.statistics), Modifier.weight(1f)) {
+                        onDismiss(onNavigateToStatistics)
+                    }
+                }
+                if (showIntegrations) {
+                    WeBossProfileTile(MetrolistIcons.Outlined.Api, stringResource(Res.string.integrations), Modifier.weight(1f)) {
+                        onDismiss(onNavigateToIntegrations)
+                    }
+                }
+                WeBossProfileTile(MetrolistIcons.Outlined.Settings, stringResource(Res.string.settings), Modifier.weight(1f)) {
+                    onDismiss(onNavigateToSettings)
+                }
+            }
+            tokenRow()
+        } else {
+            AccountMenuGroup(Modifier.expressiveEntrance(0)) {
+                hero()
+                tokenRow()
+            }
         }
 
-        if (showHistory || statisticsVisible) {
+        if (showHistory || (!useWeBossProfile && statisticsVisible)) {
             AccountMenuGroup(Modifier.expressiveEntrance(2)) {
                 if (showHistory) {
                     SettingsNavigationRow(
@@ -313,7 +357,7 @@ internal fun AccountMenuContent(
                         focusModifier = focusModifier,
                     )
                 }
-                if (statisticsVisible) {
+                if (statisticsVisible && !useWeBossProfile) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.statistics),
                         icon = MetrolistIcons.Filled.SsidChart,
@@ -331,7 +375,7 @@ internal fun AccountMenuContent(
             }
         }
 
-        AccountMenuGroup(Modifier.expressiveEntrance(3)) {
+        if (!useWeBossProfile) AccountMenuGroup(Modifier.expressiveEntrance(3)) {
             if (showIntegrations) {
                 SettingsNavigationRow(
                     title = stringResource(Res.string.integrations),
@@ -371,18 +415,30 @@ internal fun AccountMenuContent(
         ) {
             Text(
                 stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
-                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = copyDiagnostics).padding(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { showLicenseDialog = true }.padding(12.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                stringResource(Res.string.account_menu_license),
-                style = MaterialTheme.typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
+    }
+
+    PopupVisibility(visible = showLicenseDialog) {
+        AlertDialog(
+            onDismissRequest = { showLicenseDialog = false },
+            title = { Text(stringResource(Res.string.credits_license_name)) },
+            text = { Text(stringResource(Res.string.account_menu_license)) },
+            confirmButton = {
+                TextButton(onClick = { showLicenseDialog = false }) {
+                    Text(stringResource(Res.string.close))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = copyDiagnostics) {
+                    Text(stringResource(Res.string.privacy_diagnostics))
+                }
+            },
+        )
     }
 
     PopupVisibility(visible = showLogoutDialog) {
@@ -407,6 +463,27 @@ internal fun AccountMenuContent(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun WeBossProfileTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFF141414),
+        contentColor = Color.White,
+        border = BorderStroke(1.dp, Color(0xFF535353)),
+    ) {
+        Column(
+            Modifier.heightIn(min = 88.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
     }
 }
 

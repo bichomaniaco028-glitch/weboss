@@ -296,6 +296,7 @@ internal fun MobileLibrary(
                 onLoadMoreContentMatches = viewModel::loadMoreContentMatches,
                 onSearchDescendingChange = viewModel::setSearchDescending,
                 autoPlaylists = autoPlaylists,
+                useWeBossLibraryStyle = true,
                 hiddenItemKeys = hiddenItemKeys,
                 isLoading = uiState.isLoading,
                 isGridView = isGridView,
@@ -385,6 +386,7 @@ internal fun MobileLibrary(
         if (onCreatePlaylist != null) {
             ScrollingAddButton(
                 label = stringResource(Res.string.new_playlist),
+                useWeBossStyle = true,
                 onClick = onCreatePlaylist,
                 state = rememberScrollingFabState(libraryGridState),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomContentPadding).padding(16.dp),

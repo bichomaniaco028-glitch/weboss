@@ -9,7 +9,7 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">WeBoss</string>
-    <string name="account_menu_license" translatable="false">GPL-3.0 MetrolistGroup</string>
+    <string name="account_menu_license" translatable="false">WeBoss</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
     <string name="home">Home</string>
@@ -330,6 +330,8 @@
     <string name="lyrics_not_found">Lyrics not found</string>
     <!-- Translators: Label for sleep timer in the multiple app screens. -->
     <string name="sleep_timer">Sleep timer</string>
+    <string name="weboss_loop">Loop</string>
+    <string name="weboss_timer">Timer</string>
     <!-- Translators: Label for end current song in the sleep timer. -->
     <string name="sleep_timer_end_current_song">End of current song</string>
     <!-- Translators: Label for fade out in the sleep timer. -->
@@ -745,7 +747,7 @@
     <!-- Translators: Label for credits desktop lead in the About screen. -->
     <string name="credits_desktop_lead">Lead Desktop developer</string>
     <!-- Translators: Label for credits creator in the About screen. -->
-    <string name="credits_creator">Creator of Metrolist</string>
+    <string name="credits_creator">Creator of WeBoss</string>
     <!-- Translators: Heading for Rich Presence in the Discord integration. -->
     <string name="discord_rpc_title" translatable="false">Discord Rich Presence</string>
     <!-- Translators: Label for credits android developer in the About screen. -->
@@ -771,7 +773,7 @@
     <!-- Translators: Label for sponsor developer in the About screen. -->
     <string name="sponsor_developer">Sponsor developer</string>
     <string name="support_prompt_title">Enjoying the app?</string>
-    <string name="support_prompt_message">Support Metrolist's development by supporting the developers behind it. Tap someone to open their support page.</string>
+    <string name="support_prompt_message">Support WeBoss's development by supporting the developers behind it. Tap someone to open their support page.</string>
     <string name="support_prompt_never_show">Never show this again</string>
     <!-- Translators: Label for credits collaborator; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for discord in the multiple app screens. -->
@@ -784,7 +786,7 @@
     <!-- Translators: Label for credits license name in the About screen. -->
     <string name="credits_license_name">License</string>
     <!-- Translators: Supporting text beneath the credits license option in the About screen. -->
-    <string name="credits_license_desc">Metrolist is licensed under GPL-3.0</string>
+    <string name="credits_license_desc">WeBoss is licensed under GPL-3.0</string>
     <!-- Translators: Confirmation prompt for wanna play favorite song; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Message explaining yeah; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for credits collaborators section in the About screen. -->
@@ -814,7 +816,7 @@
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
     <string name="discord_button1_text_default">Listen on YouTube Music</string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button2_text_default">Visit Metrolist</string>
+    <string name="discord_button2_text_default">Visit WeBoss</string>
     <!-- Translators: Progress or status message for authorizing in the Discord integration. -->
     <string name="discord_status_authorizing">Authorizing…</string>
     <!-- Translators: Label for not initialized in the Discord integration. -->
@@ -909,7 +911,7 @@
     <!-- Translators: Heading for updates in the settings. -->
     <string name="settings_updates_title">Updates</string>
     <!-- Translators: Supporting text beneath the available option in the settings. -->
-    <string name="settings_updates_available_description">A new Metrolist update is available</string>
+    <string name="settings_updates_available_description">A new WeBoss update is available</string>
     <!-- Translators: Heading for about in the settings. -->
     <string name="settings_about_title">About WeBoss</string>
     <!-- Translators: Heading for devtools in the settings and app-wide dialogs. -->
@@ -1487,7 +1489,7 @@
     <!-- Translators: Dialog or notice body text for sensitive in the Backup & Restore. -->
     <string name="backup_sensitive_message">Backups contain your API keys, account credentials, authentication cookies, session tokens, and other sensitive information. Anyone with this file can access your accounts. Store it securely. Never share it.</string>
     <!-- Translators: Progress or status message for in progress in the Backup & Restore. -->
-    <string name="restore_in_progress">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restore_in_progress">Restoring your backup…\nWeBoss will restart automatically.</string>
     <!-- Translators: Section heading for scrobbling account and behavior settings. -->
     <!-- Translators: Option or section label for not connected; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Option or section label for signed in as; retained for translation compatibility but not currently referenced by app code. %1$s is the account name. -->
@@ -1797,11 +1799,11 @@
     <!-- Translators: Progress or status message for checking in the update settings. -->
     <string name="updates_checking">Checking for updates…</string>
     <!-- Translators: Option or section label for no updates in the update settings. -->
-    <string name="updates_no_updates">Metrolist is up to date</string>
+    <string name="updates_no_updates">WeBoss is up to date</string>
     <!-- Translators: Error message about updates in the update settings. -->
     <string name="updates_error">Couldn\u0027t check for updates</string>
     <!-- Translators: Option or section label for current in the update settings. %1$s is the installed app version. -->
-    <string name="updates_status_current">Updated to Metrolist %1$s</string>
+    <string name="updates_status_current">Updated to WeBoss %1$s</string>
     <!-- Translators: Option or section label for auto check in the update settings. -->
     <string name="updates_auto_check">Automatically check for updates</string>
     <!-- Translators: Imperative action label for notifications in the update settings. -->
@@ -1824,11 +1826,11 @@
     <string name="updates_pending_title">Pending update</string>
     <string name="updates_installing_title">Installing the update</string>
     <string name="updates_installing_description">Downloading and installing the update</string>
-    <string name="updates_installing_prompt_description">Confirm the system update prompt if shown. Metrolist will close briefly while Android applies the update.</string>
+    <string name="updates_installing_prompt_description">Confirm the system update prompt if shown. WeBoss will close briefly while Android applies the update.</string>
     <string name="updates_install_prompt_notification_title">Update ready to install</string>
     <string name="updates_install_prompt_notification_text">Tap to confirm the Android update prompt</string>
     <string name="updates_install_failed_title">Couldn\u0027t install the update</string>
-    <string name="updates_install_failed_notification_title">Metrolist update failed</string>
+    <string name="updates_install_failed_notification_title">WeBoss update failed</string>
     <string name="updates_install_failed_notification_text">Tap to view update details and try again</string>
     <string name="updates_install_status_blocked">Installation was blocked by the system or device security settings.</string>
     <string name="updates_install_status_conflict">The downloaded package conflicts with the currently installed app.</string>
@@ -1837,7 +1839,7 @@
     <string name="updates_install_status_storage">Not enough storage space to install the update.</string>
     <!-- Translators: Progress or status message for download progress in the update settings. %1$d is the percentage; %2$s is the percent symbol. -->
     <!-- Translators: Option or section label for version in the update settings. -->
-    <string name="updates_version">Metrolist version</string>
+    <string name="updates_version">WeBoss version</string>
     <!-- Translators: Imperative action label for size in the update settings. -->
     <string name="updates_size">Update size</string>
     <!-- Translators: Option or section label for date in the update settings. -->
@@ -1853,7 +1855,7 @@
     <!-- Translators: Button that installs a downloaded update without checking its checksum or signature first. -->
     <string name="updates_force_install">Install anyway</string>
     <!-- Translators: Heading for available in the update settings. %1$s is the available app version. -->
-    <string name="updates_available_title">Metrolist %1$s is available</string>
+    <string name="updates_available_title">WeBoss %1$s is available</string>
     <!-- Translators: Dialog or notice body text for available in the update settings. -->
     <string name="updates_available_message">Tap Update to download the update and continue to Android\u0027s installer.</string>
     <!-- Translators: Option or section label for changelog preview in the update settings. -->
@@ -1865,13 +1867,13 @@
     <!-- Translators: Imperative action label for updates in the update settings. -->
     <string name="updates_action">Update</string>
     <!-- Translators: Heading for notification in the update settings. %1$s is the downloaded app version. -->
-    <string name="updates_notification_title">Metrolist %1$s is ready</string>
+    <string name="updates_notification_title">WeBoss %1$s is ready</string>
     <!-- Translators: Option or section label for notification text in the update settings. -->
     <string name="updates_notification_text">Tap to download and install the update</string>
     <!-- Translators: Option or section label for channel name in the update settings. -->
     <string name="updates_channel_name">App updates</string>
     <!-- Translators: Supporting text beneath the channel option in the update settings. -->
-    <string name="updates_channel_description">Notifications about new Metrolist versions</string>
+    <string name="updates_channel_description">Notifications about new WeBoss versions</string>
     <!-- Translators: Error message about download in the update settings. -->
     <string name="updates_download_failed">The update could not be downloaded.</string>
     <!-- Translators: Error message about digest in the update settings. -->
@@ -1881,7 +1883,7 @@
     <!-- Translators: Error message about release unavailable in the update settings. -->
     <string name="updates_release_unavailable">This release does not include a compatible APK.</string>
     <!-- Translators: Heading for release notes in the update settings. %1$s is the app version. -->
-    <string name="updates_release_notes_title">What\u0027s new in Metrolist %1$s</string>
+    <string name="updates_release_notes_title">What\u0027s new in WeBoss %1$s</string>
 
     <!-- Device Connect (LAN P2P, Spotify Connect-like) -->
     <!-- Translators: Heading for device connect in the Device Connect. -->
@@ -3486,7 +3488,7 @@
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
     <!-- Translators: Supporting text beneath the migration option in the onboarding. -->
-    <string name="onboarding_migration_description">We found a standalone Metrolist database. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
+    <string name="onboarding_migration_description">We found a standalone previous database. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
     <!-- Translators: Heading for migration complete in the onboarding. -->
     <string name="onboarding_migration_complete_title">Your account was migrated</string>
     <!-- Translators: Supporting text beneath the migration complete option in the onboarding. -->
@@ -4093,7 +4095,7 @@
     <!-- Translators: Imperative action label for backup in the Backup & Restore. -->
     <string name="restore_backup">Restore backup</string>
     <!-- Translators: Supporting text beneath the backup option in the Backup & Restore. -->
-    <string name="restore_backup_desc">Import an Android or desktop Metrolist backup and restart</string>
+    <string name="restore_backup_desc">Import an Android or desktop WeBoss backup and restart</string>
     <!-- Translators: Imperative action label for from spotify; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Supporting text beneath the from spotify option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for sensitive backup in the Backup & Restore. -->
@@ -4103,7 +4105,7 @@
     <!-- Translators: Imperative action label for restore in the Library and Backup & Restore. -->
     <string name="restore">Restore</string>
     <!-- Translators: Message explaining restoring backup in the Backup & Restore. -->
-    <string name="restoring_backup">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restoring_backup">Restoring your backup…\nWeBoss will restart automatically.</string>
 
     <!-- Desktop: history -->
     <!-- Translators: Imperative action label for cannot undone; retained for translation compatibility but not currently referenced by app code. -->
@@ -5278,7 +5280,7 @@
     <string name="import_error_playlist_tracks_unavailable">Could not load the playlist's tracks from %1$s. Export the playlist and paste the track list.</string>
     <string name="import_error_album_tracks_unavailable">Could not load the album's tracks from %1$s. Export the album and paste the track list.</string>
 <string name="audio_boost">Preamp</string>
-<string name="equalizer_usage_warning">The Metrolist team assumes no responsibility for your use of MetroEQ.</string>
+<string name="equalizer_usage_warning">The WeBoss team assumes no responsibility for your use of MetroEQ.</string>
 <string name="playlist_cover_updated">Playlist cover updated</string>
 <string name="playlist_cover_removed">Custom cover removed</string>
 <string name="login">Login</string>
@@ -5566,7 +5568,7 @@
     <string name="crash_retry" translatable="false">Retry</string>
     <string name="crash_updates_action" translatable="false">Update</string>
     <string name="crash_updates_prompt_title" translatable="false">A newer build is available</string>
-    <string name="crash_updates_prompt_text" translatable="false">Metrolist %1$s may already fix this crash. Install it now?</string>
+    <string name="crash_updates_prompt_text" translatable="false">WeBoss %1$s may already fix this crash. Install it now?</string>
     <string name="crash_updates_prompt_later" translatable="false">Not now</string>
     <string name="crash_updates_changelog" translatable="false">Changelog</string>
     <string name="crash_updates_check" translatable="false">Check for updates</string>
@@ -5577,7 +5579,7 @@
     <string name="crash_updates_error" translatable="false">Couldn\u0027t check for updates</string>
     <string name="crash_updates_install" translatable="false">Install</string>
     <string name="crash_updates_install_failed_title" translatable="false">Couldn\u0027t install the update</string>
-    <string name="crash_updates_install_failed_notification_title" translatable="false">Metrolist update failed</string>
+    <string name="crash_updates_install_failed_notification_title" translatable="false">WeBoss update failed</string>
     <string name="crash_updates_install_failed_notification_text" translatable="false">Tap to view update details and try again</string>
     <string name="crash_updates_install_prompt_notification_title" translatable="false">Update ready to install</string>
     <string name="crash_updates_install_prompt_notification_text" translatable="false">Tap to confirm the Android update prompt</string>
@@ -5588,16 +5590,16 @@
     <string name="crash_updates_install_status_storage" translatable="false">Not enough storage space to install the update.</string>
     <string name="crash_updates_installer_failed" translatable="false">Android\u0027s package installer is unavailable or app installation is restricted on this device.</string>
     <string name="crash_updates_installing_description" translatable="false">Downloading and installing the update</string>
-    <string name="crash_updates_installing_prompt_description" translatable="false">Confirm the system update prompt if shown. Metrolist will close briefly while Android applies the update.</string>
+    <string name="crash_updates_installing_prompt_description" translatable="false">Confirm the system update prompt if shown. WeBoss will close briefly while Android applies the update.</string>
     <string name="crash_updates_installing_title" translatable="false">Installing the update</string>
     <string name="crash_updates_last_check" translatable="false">Last successful update check</string>
-    <string name="crash_updates_no_updates" translatable="false">Metrolist is up to date</string>
+    <string name="crash_updates_no_updates" translatable="false">WeBoss is up to date</string>
     <string name="crash_updates_pending_title" translatable="false">Pending update</string>
     <string name="crash_updates_release_unavailable" translatable="false">This release does not include a compatible APK.</string>
     <string name="crash_updates_retry" translatable="false">Try again</string>
     <string name="crash_updates_force_install" translatable="false">Install anyway</string>
     <string name="crash_updates_size" translatable="false">Update size</string>
-    <string name="crash_updates_version" translatable="false">Metrolist version</string>
+    <string name="crash_updates_version" translatable="false">WeBoss version</string>
     <string name="crash_upload" translatable="false">Upload</string>
     <string name="error_audio_output_unavailable">The audio output is unavailable. Check your system audio settings, then try playing again.</string>
     <string name="playlist_removed_from_youtube">This playlist is no longer available on YouTube Music and was removed from your library. Downloaded songs are still available.</string>
@@ -5689,7 +5691,7 @@
     <string name="settings_reset_download_folder_summary">Use the default folder for downloaded songs</string>
     <string name="settings_diagnostic_logs_summary">Read and copy the app's diagnostic log</string>
     <string name="settings_log_directory_summary">Browse saved log files in your file manager</string>
-    <string name="settings_check_releases_summary">Check GitHub for a newer Metrolist release</string>
+    <string name="settings_check_releases_summary">Check GitHub for a newer WeBoss release</string>
     <string name="settings_share_apk_summary">Share the installed app package as a file</string>
     <string name="settings_system_font_summary">Use the font supplied by your operating system</string>
     <string name="settings_thumbnail_shape_summary">Choose the shape of artwork in the expanded player</string>
@@ -5838,7 +5840,7 @@
     <string name="car_lights_send_now">Send colors now</string>
     <string name="car_lights_send_now_description">Send the current theme colors again</string>
     <!-- Support diagnostics stay in English so reports are readable across locales. -->
-    <string name="diagnostics_report" translatable="false">Metrolist: %1$s\n%2$s: %3$s\nDevice: %4$s\nAccount: %5$s\nIntegrations: Discord [%6$s], Last.fm [%7$s]\nCrashes: %8$s\nDevtools: %9$s, %10$s</string>
+    <string name="diagnostics_report" translatable="false">WeBoss: %1$s\n%2$s: %3$s\nDevice: %4$s\nAccount: %5$s\nIntegrations: Discord [%6$s], Last.fm [%7$s]\nCrashes: %8$s\nDevtools: %9$s, %10$s</string>
     <string name="diagnostics_logged_in" translatable="false">Logged in</string>
     <string name="diagnostics_logged_out" translatable="false">Logged out</string>
     <string name="diagnostics_signed_in" translatable="false">signed in</string>

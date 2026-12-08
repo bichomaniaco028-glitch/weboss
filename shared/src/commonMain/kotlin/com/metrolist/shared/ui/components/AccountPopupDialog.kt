@@ -16,8 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -47,6 +49,7 @@ fun AccountPopupDialog(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    useWeBossProfile: Boolean = false,
 ) {
     if (LocalUseDesktopUi.current) {
         AccountMenu(
@@ -76,6 +79,8 @@ fun AccountPopupDialog(
     val dismissal = remember { AccountMenuDismissal() }
     val dismiss = { dismissal.dismiss() }
     val density = LocalDensity.current
+    val windowSize = LocalWindowInfo.current.containerSize
+    val bottomProfile = useWeBossProfile && windowSize.height > windowSize.width
     PopupVisibility(dismissal.visible, onHidden = { dismissal.finish(onDismiss) }) {
         val interactive = checkNotNull(LocalPopupSession.current).state.acceptsInput
         val dismissRequest = { if (interactive && !isLoggingOut) dismiss() }
@@ -97,16 +102,16 @@ fun AccountPopupDialog(
                                 .pointerInput(dismissRequest) {
                                     detectTapGestures(onTap = { dismissRequest() })
                                 },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = if (bottomProfile) Alignment.BottomCenter else Alignment.Center,
                     ) {
                         AccountMenuContainer(
                             modifier =
                                 Modifier
-                                    .padding(16.dp)
+                                    .padding(if (bottomProfile) 0.dp else 16.dp)
                                     .widthIn(max = AccountPopupMaxWidth)
                                     .fillMaxWidth(),
-                            shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            shape = if (bottomProfile) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp),
+                            color = if (bottomProfile) Color(0xFF101010) else MaterialTheme.colorScheme.surface,
                         ) {
                             AccountMenuContent(
                                 isSignedIn = isSignedIn,
@@ -129,6 +134,7 @@ fun AccountPopupDialog(
                                 initialFocusRequester = initialFocusRequester,
                                 focusModifier = focusModifier,
                                 afterMenuContent = afterMenuContent,
+                                useWeBossProfile = bottomProfile,
                             )
                         }
                     }

@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
@@ -35,8 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,13 +57,9 @@ import com.metrolist.shared.discord.DiscordActivity
 import com.metrolist.shared.discord.DiscordActivityBuilder
 import com.metrolist.shared.discord.DiscordAuthSession
 import com.metrolist.shared.discord.DiscordDefaults
-import com.metrolist.shared.discord.DiscordErrorInfo
 import com.metrolist.shared.discord.DiscordPlaybackUpdate
-import com.metrolist.shared.discord.DiscordRpcManager
-import com.metrolist.shared.discord.DiscordUser
 import com.metrolist.shared.discord.discordPlaybackTimestamps
 import com.metrolist.shared.discord.resolveDiscordButtonLabel
-import com.metrolist.shared.discord.setDiscordSettingsVisible
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.model.SongItem
@@ -80,7 +73,6 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.MetrolistIconsBrand
 import com.metrolist.shared.ui.mobile.MobileListenTogetherScreen
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
-import com.metrolist.shared.ui.playback.wholeSecondPosition
 import com.metrolist.shared.utils.MetrolistClock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -129,26 +121,9 @@ fun SharedIntegrationsScreen(
     host: SharedIntegrationsHost,
     modifier: Modifier = Modifier,
 ) {
-    DisposableEffect(host.platform, Settings.shared.enableDiscordIntegration) {
-        setDiscordSettingsVisible(Settings.shared.enableDiscordIntegration)
-        onDispose { setDiscordSettingsVisible(false) }
-    }
     val scope = rememberCoroutineScope()
-    val accessToken by DiscordRpcManager.accessTokenFlow.collectAsState()
-    val connectionStatus by DiscordRpcManager.connectionStatus.collectAsState()
-    val currentUser by DiscordRpcManager.currentUser.collectAsState()
-    val discordError by DiscordRpcManager.lastError.collectAsState()
     var accountRevision by remember { mutableIntStateOf(0) }
     var loginProvider by remember { mutableStateOf<ScrobbleLoginProvider?>(null) }
-
-    LaunchedEffect(currentUser, accessToken) {
-        if (accessToken.isNullOrBlank()) return@LaunchedEffect
-        currentUser?.let { user ->
-            Settings.shared.discordUsername = user.username
-            Settings.shared.discordName = user.name
-            Settings.shared.discordAvatar = user.avatar.orEmpty()
-        }
-    }
 
     var showListenTogether by remember { mutableStateOf(host.initialPage == SettingsPageId.LISTEN_TOGETHER) }
     if (showListenTogether && host.listenTogetherManager != null) {
@@ -165,7 +140,6 @@ fun SharedIntegrationsScreen(
         return
     }
 
-    val discordPresenceStrings = rememberDiscordPresenceStrings()
     val settingsHost =
         SharedSettingsHost(
             platform = host.platform,
@@ -181,12 +155,6 @@ fun SharedIntegrationsScreen(
                     else -> Unit
                 }
             },
-            refreshablePages = setOf(SettingsPageId.DISCORD),
-            onPageRefresh = { pageId ->
-                if (pageId == SettingsPageId.DISCORD) {
-                    refreshDiscordPresence(host, discordPresenceStrings)
-                }
-            },
         )
 
     SharedSettingsRegistryScreen(
@@ -196,12 +164,7 @@ fun SharedIntegrationsScreen(
         buildIntegrationsRegistry(
             host = host,
             revision = settingsRevision + accountRevision,
-            accessToken = accessToken,
-            connectionStatus = connectionStatus,
-            currentUser = currentUser,
-            discordError = discordError,
             onOpenLogin = { loginProvider = it },
-            onAccountsChanged = { accountRevision++ },
             onDisconnectScrobble = { provider ->
                 scope.launch {
                     ScrobbleSessions.disconnect(provider)
@@ -228,330 +191,13 @@ fun SharedIntegrationsScreen(
 private fun buildIntegrationsRegistry(
     host: SharedIntegrationsHost,
     @Suppress("UNUSED_PARAMETER") revision: Int,
-    accessToken: String?,
-    connectionStatus: DiscordRpcManager.Status,
-    currentUser: DiscordUser?,
-    discordError: DiscordErrorInfo?,
     onOpenLogin: (ScrobbleLoginProvider) -> Unit,
-    onAccountsChanged: () -> Unit,
     onDisconnectScrobble: (ScrobbleProvider) -> Unit,
 ): SettingsUiRegistry {
     val settings = Settings.shared
     val builder = SettingsUiRegistryBuilder()
-    val discordUsername = currentUser?.username?.ifBlank { null } ?: settings.discordUsername
-    val discordLoggedIn = !accessToken.isNullOrBlank()
-    val discordSettingsEnabled = settings.enableDiscordIntegration && discordLoggedIn
-    val showAllDiscordSettings = settings.enableDiscordIntegration && !discordLoggedIn
     val lastFmAccount = ScrobbleSessions.lastFmAccount.collectAsState().value
     val listenBrainzAccount = ScrobbleSessions.listenBrainzAccount.collectAsState().value
-    val discordStatus =
-        when {
-            host.discordLoginInProgress || connectionStatus == DiscordRpcManager.Status.Authorizing -> {
-                stringResource(Res.string.discord_status_authorizing)
-            }
-
-            connectionStatus == DiscordRpcManager.Status.Connected -> {
-                stringResource(Res.string.discord_status_authorized)
-            }
-
-            discordLoggedIn -> {
-                stringResource(Res.string.discord_disconnected)
-            }
-
-            else -> {
-                stringResource(Res.string.discord_status_not_initialized)
-            }
-        }
-    val activityTypes =
-        listOf(
-            SettingsChoice("0", stringResource(Res.string.discord_activity_playing)),
-            SettingsChoice("2", stringResource(Res.string.discord_activity_listening)),
-            SettingsChoice("3", stringResource(Res.string.discord_activity_watching)),
-            SettingsChoice("5", stringResource(Res.string.discord_activity_competing)),
-        )
-    val presenceStrings = rememberDiscordPresenceStrings()
-    var discordEditMode by remember { mutableStateOf(false) }
-    var discordEditTarget by remember { mutableStateOf<DiscordEditTarget?>(null) }
-    var confirmDiscordLogout by remember { mutableStateOf(false) }
-    val discordPreviewPlayback = host.playback?.takeIf { it.isPlaying } ?: discordExamplePlayback()
-    val discordTemplateContext =
-        DiscordTemplateContext(discordPreviewPlayback, presenceStrings.unknownArtist, presenceStrings.unknownAlbum)
-
-    fun notifyDiscordChanged() {
-        DiscordRpcManager.notifySettingsChanged()
-        host.onDiscordSettingsChanged()
-    }
-
-    builder.page(
-        id = SettingsPageId.DISCORD,
-        title = stringResource(Res.string.brand_discord),
-        subtitle =
-            settingsPageSubtitle(
-                stringResource(Res.string.settings_discord_overview),
-                integrationStatus(
-                    settings.enableDiscordIntegration,
-                    account =
-                        discordUsername.takeIf {
-                            discordLoggedIn
-                        },
-                    requiresAccount = true,
-                ),
-            ),
-        icon = MetrolistIconsBrand.Discord,
-        tone = SettingsTone.ORANGE,
-    ) {
-        group("discordMaster", "") {
-            mainSwitch(
-                id = "discordEnabled",
-                title = stringResource(Res.string.discord_enable_rich_presence),
-                checked = settings.enableDiscordIntegration,
-                description = stringResource(Res.string.discord_integration_description),
-            ) {
-                settings.enableDiscordIntegration = it
-                notifyDiscordChanged()
-            }
-        }
-        group("discordAccount", stringResource(Res.string.account), enabled = settings.enableDiscordIntegration) {
-            if (discordError != null) {
-                custom("discordError", stringResource(Res.string.error_title)) {
-                    DiscordErrorPanel(discordError, host, enabled = settings.enableDiscordIntegration)
-                }
-            }
-            if (discordLoggedIn) {
-                custom("discordAccountRow", discordUsername.ifBlank { stringResource(Res.string.discord_logged_in) }) {
-                    DiscordAccountRow(
-                        username = discordUsername.ifBlank { stringResource(Res.string.discord_logged_in) },
-                        status = discordStatus,
-                        avatarUrl = currentUser?.avatar ?: settings.discordAvatar.takeIf { it.isNotBlank() },
-                        enabled = settings.enableDiscordIntegration,
-                        onLogout = { confirmDiscordLogout = true },
-                    )
-                }
-            } else {
-                action(
-                    id = "discordLogin",
-                    title = stringResource(Res.string.action_login),
-                    description = stringResource(Res.string.discord_login_description),
-                    valueLabel = discordStatus,
-                    enabled = !host.discordLoginInProgress,
-                ) {
-                    runCatching { DiscordRpcManager.auth.createSession() }
-                        .onSuccess(host.onStartDiscordLogin)
-                        .onFailure { DiscordRpcManager.setError("discord_error_no_browser") }
-                }
-            }
-        }
-        group(
-            "discordPresence",
-            stringResource(Res.string.settings),
-            description = stringResource(Res.string.discord_presence_status_warning),
-            enabled = discordSettingsEnabled,
-        ) {
-            if (settings.enableDiscordIntegration) {
-                custom("discordPreview", stringResource(Res.string.discord_rich_presence)) {
-                    val position =
-                        host.playbackPosition?.takeIf { host.playback?.isPlaying == true }?.let { source ->
-                            remember(source) { source.wholeSecondPosition() }.collectAsState(source.value).value
-                        } ?: discordPreviewPlayback.positionMs
-                    val previewPlayback = discordPreviewPlayback.copy(positionMs = position)
-                    DiscordPresenceCard(
-                        activity =
-                            buildDiscordActivity(
-                                previewPlayback,
-                                settings,
-                                unknownArtist = presenceStrings.unknownArtist,
-                                unknownAlbum = presenceStrings.unknownAlbum,
-                                button1Default = presenceStrings.button1Default,
-                                button2Default = presenceStrings.button2Default,
-                            ),
-                        playback = previewPlayback,
-                        enabled = discordSettingsEnabled,
-                        editMode = discordEditMode,
-                        onToggleEditMode = { discordEditMode = it },
-                        onOpenUrl = host.onOpenUrl,
-                        onEditField = { target -> discordEditTarget = target },
-                    )
-                }
-            }
-            action(
-                id = "refreshPresence",
-                title = stringResource(Res.string.discord_refresh_rpc),
-                description = stringResource(Res.string.discord_refresh_rpc_description),
-                enabled = discordLoggedIn && settings.enableDiscordIntegration && host.playback != null,
-            ) {
-                refreshDiscordPresence(host, presenceStrings)
-            }
-        }
-        group("discordAdvanced", stringResource(Res.string.advanced), enabled = discordSettingsEnabled) {
-            switch(
-                id = "discordAdvancedMode",
-                title = stringResource(Res.string.discord_advanced_mode),
-                checked = settings.discordAdvancedMode,
-                description = stringResource(Res.string.settings_discord_advanced_summary),
-            ) {
-                settings.discordAdvancedMode = it
-                // Edit mode edits templates, which only apply while advanced mode is on.
-                if (!it) discordEditMode = false
-                notifyDiscordChanged()
-            }
-            if (settings.discordAdvancedMode || showAllDiscordSettings) {
-                choice(
-                    id = "discordActivityType",
-                    title = stringResource(Res.string.discord_activity_type),
-                    valueLabel = activityTypes.firstOrNull { it.id == settings.discordActivityType }?.label,
-                    choices = activityTypes,
-                    selectedChoiceId = settings.discordActivityType,
-                    description = stringResource(Res.string.settings_discord_activity_type_summary),
-                ) {
-                    settings.discordActivityType = it
-                    notifyDiscordChanged()
-                }
-                custom("discordActivityNameEditor", stringResource(Res.string.discord_activity_name)) {
-                    DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.discord_activity_name),
-                        rendered =
-                            discordTemplateContext.renderDiscordTemplate(
-                                DiscordEditTarget.ACTIVITY_NAME,
-                                settings.discordActivityName,
-                                presenceStrings.button1Default,
-                                presenceStrings.button2Default,
-                            ),
-                        enabled = discordSettingsEnabled,
-                    ) { discordEditTarget = DiscordEditTarget.ACTIVITY_NAME }
-                }
-                custom("discordStateEditor", stringResource(Res.string.discord_state)) {
-                    DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.discord_state),
-                        rendered =
-                            discordTemplateContext.renderDiscordTemplate(
-                                DiscordEditTarget.STATE,
-                                settings.discordStateTemplate,
-                                presenceStrings.button1Default,
-                                presenceStrings.button2Default,
-                            ),
-                        enabled = discordSettingsEnabled,
-                    ) { discordEditTarget = DiscordEditTarget.STATE }
-                }
-                custom("discordDetailsEditor", stringResource(Res.string.details)) {
-                    DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.details),
-                        rendered =
-                            discordTemplateContext.renderDiscordTemplate(
-                                DiscordEditTarget.DETAILS,
-                                settings.discordDetailsTemplate,
-                                presenceStrings.button1Default,
-                                presenceStrings.button2Default,
-                            ),
-                        enabled = discordSettingsEnabled,
-                    ) { discordEditTarget = DiscordEditTarget.DETAILS }
-                }
-                custom("discordAlbumEditor", stringResource(Res.string.album)) {
-                    DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.album),
-                        rendered =
-                            discordTemplateContext.renderDiscordTemplate(
-                                DiscordEditTarget.ALBUM,
-                                settings.discordAlbumTemplate,
-                                presenceStrings.button1Default,
-                                presenceStrings.button2Default,
-                            ),
-                        enabled = discordSettingsEnabled,
-                    ) { discordEditTarget = DiscordEditTarget.ALBUM }
-                }
-                switch(
-                    id = "discordButton1Enabled",
-                    title = stringResource(Res.string.discord_button_1),
-                    checked = settings.discordButton1Enabled,
-                    description = stringResource(Res.string.settings_discord_link_button_summary),
-                ) {
-                    settings.discordButton1Enabled = it
-                    notifyDiscordChanged()
-                }
-                if (settings.discordButton1Enabled || showAllDiscordSettings) {
-                    custom("discordButton1Editor", stringResource(Res.string.discord_button_1)) {
-                        DiscordTemplateEditorRow(
-                            title = stringResource(Res.string.discord_button_1),
-                            // The helper resolves a cleared custom label to the localized default.
-                            rendered =
-                                discordTemplateContext.renderDiscordTemplate(
-                                    DiscordEditTarget.BUTTON1,
-                                    settings.discordButton1Text,
-                                    presenceStrings.button1Default,
-                                    presenceStrings.button2Default,
-                                ),
-                            enabled = discordSettingsEnabled,
-                        ) { discordEditTarget = DiscordEditTarget.BUTTON1 }
-                    }
-                }
-
-                switch(
-                    id = "discordButton2Enabled",
-                    title = stringResource(Res.string.discord_button_2),
-                    checked = settings.discordButton2Enabled,
-                    description = stringResource(Res.string.settings_discord_link_button_summary),
-                ) {
-                    settings.discordButton2Enabled = it
-                    notifyDiscordChanged()
-                }
-                if (settings.discordButton2Enabled || showAllDiscordSettings) {
-                    custom("discordButton2Editor", stringResource(Res.string.discord_button_2)) {
-                        DiscordTemplateEditorRow(
-                            title = stringResource(Res.string.discord_button_2),
-                            // The helper resolves a cleared custom label to the localized default.
-                            rendered =
-                                discordTemplateContext.renderDiscordTemplate(
-                                    DiscordEditTarget.BUTTON2,
-                                    settings.discordButton2Text,
-                                    presenceStrings.button1Default,
-                                    presenceStrings.button2Default,
-                                ),
-                            enabled = discordSettingsEnabled,
-                        ) { discordEditTarget = DiscordEditTarget.BUTTON2 }
-                    }
-                }
-            }
-        }
-        discordEditTarget?.let { target ->
-            DiscordTemplateEditorDialog(
-                target = target,
-                settings = settings,
-                context = discordTemplateContext,
-                button1Default = presenceStrings.button1Default,
-                button2Default = presenceStrings.button2Default,
-                onDismiss = { discordEditTarget = null },
-                onSaved = {
-                    settings.discordAdvancedMode = true
-                    notifyDiscordChanged()
-                },
-            )
-        }
-        if (confirmDiscordLogout && discordLoggedIn) {
-            AlertDialog(
-                onDismissRequest = { confirmDiscordLogout = false },
-                title = { Text(stringResource(Res.string.account_logout_confirm)) },
-                text = { Text(stringResource(Res.string.discord_logout_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            confirmDiscordLogout = false
-                            discordEditMode = false
-                            DiscordRpcManager.logout()
-                            settings.discordUsername = ""
-                            settings.discordName = ""
-                            settings.discordAvatar = ""
-                            onAccountsChanged()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.discord_logout)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmDiscordLogout = false }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.cancel))
-                    }
-                },
-            )
-        }
-    }
 
     builder.page(
         id = SettingsPageId.LAST_FM,
@@ -761,7 +407,6 @@ private fun buildIntegrationsRegistry(
     builder.rootGroup(
         stringResource(Res.string.integrations),
         *listOfNotNull(
-            SettingsPageId.DISCORD,
             SettingsPageId.LAST_FM,
             SettingsPageId.LISTEN_BRAINZ,
             SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },
@@ -851,110 +496,6 @@ internal fun buildDiscordActivity(
 }
 
 private fun Long?.orEmptyDuration(): Long = this ?: 0
-
-/** Strings the Discord presence preview, editors and refresh action share. */
-private data class DiscordPresenceStrings(
-    val unknownArtist: String,
-    val unknownAlbum: String,
-    val button1Default: String,
-    val button2Default: String,
-    val refreshQueued: String,
-    val refreshRateLimited: String,
-    val refreshError: String,
-)
-
-@Composable
-private fun rememberDiscordPresenceStrings(): DiscordPresenceStrings =
-    DiscordPresenceStrings(
-        unknownArtist = stringResource(Res.string.unknown_artist),
-        unknownAlbum = stringResource(Res.string.discord_unknown_album),
-        button1Default = stringResource(Res.string.discord_button1_text_default),
-        button2Default = stringResource(Res.string.discord_button2_text_default),
-        refreshQueued = stringResource(Res.string.discord_refresh_queued),
-        refreshRateLimited = stringResource(Res.string.discord_refresh_rate_limited),
-        refreshError = stringResource(Res.string.discord_refresh_error),
-    )
-
-private fun refreshDiscordPresence(
-    host: SharedIntegrationsHost,
-    strings: DiscordPresenceStrings,
-): DiscordRpcManager.RefreshResult {
-    val playback = host.playback?.copy(positionMs = host.currentPositionMs())
-    val result =
-        if (playback == null) {
-            DiscordRpcManager.refreshPresence()
-        } else {
-            DiscordRpcManager.refreshPresence(
-                buildDiscordActivity(
-                    playback,
-                    Settings.shared,
-                    unknownArtist = strings.unknownArtist,
-                    unknownAlbum = strings.unknownAlbum,
-                    button1Default = strings.button1Default,
-                    button2Default = strings.button2Default,
-                ),
-                playback.song.id,
-                playback.isPlaying,
-            )
-        }
-    host.onMessage(
-        when (result) {
-            DiscordRpcManager.RefreshResult.Queued -> strings.refreshQueued
-
-            DiscordRpcManager.RefreshResult.RateLimited -> strings.refreshRateLimited
-
-            DiscordRpcManager.RefreshResult.NotReady,
-            DiscordRpcManager.RefreshResult.Error,
-            -> strings.refreshError
-        },
-    )
-    return result
-}
-
-@Composable
-private fun DiscordErrorPanel(
-    error: DiscordErrorInfo,
-    host: SharedIntegrationsHost,
-    enabled: Boolean,
-) {
-    val message = discordErrorMessage(error.type)
-    val errorTitle = stringResource(Res.string.error_title)
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(MetrolistIcons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.width(12.dp))
-            Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-            IconButton(onClick = DiscordRpcManager::clearLastError, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Default.Close, stringResource(Res.string.dismiss))
-            }
-        }
-        TextButton(onClick = { host.onCopyText(errorTitle, message) }, enabled = enabled, shapes = ButtonDefaults.shapes()) {
-            Icon(MetrolistIcons.Outlined.ContentCopy, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.copy))
-        }
-    }
-}
-
-@Composable
-private fun discordErrorMessage(type: String): String =
-    stringResource(
-        when (type) {
-            "discord_error_denied" -> Res.string.discord_error_denied
-            "discord_error_connection_failed" -> Res.string.discord_error_connection_failed
-            "discord_error_gateway_configuration" -> Res.string.discord_error_gateway_configuration
-            "discord_error_no_browser" -> Res.string.discord_error_no_browser
-            "discord_error_token_exchange_failed" -> Res.string.discord_error_token_exchange_failed
-            "discord_error_token_refresh_failed" -> Res.string.discord_error_token_refresh_failed
-            "discord_error_invalid_scope" -> Res.string.discord_error_invalid_scope
-            "discord_error_timeout" -> Res.string.discord_error_timeout
-            "discord_error_missing_code" -> Res.string.discord_error_missing_code
-            else -> Res.string.discord_refresh_error
-        },
-    )
 
 @Composable
 private fun ScrobbleLoginDialog(

@@ -6,25 +6,33 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +47,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_download
@@ -47,16 +57,20 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.downloaded
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.menu_copy_link
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
+import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.start_radio
 import com.metrolist.shared.generated.resources.unlike
+import com.metrolist.shared.generated.resources.weboss_loop
+import com.metrolist.shared.generated.resources.weboss_timer
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.isPodcast
@@ -64,6 +78,81 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun WeBossBottomBar(
+    repeatMode: Int,
+    isLyricsVisible: Boolean,
+    isSleepTimerActive: Boolean,
+    playbackControlsEnabled: Boolean,
+    onRepeat: () -> Unit,
+    onLyrics: () -> Unit,
+    onSleepTimer: () -> Unit,
+    onQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 12.dp)) {
+        HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            WeBossBottomAction(
+                if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+                stringResource(Res.string.weboss_loop),
+                Modifier.weight(1f),
+                active = repeatMode != 0,
+                enabled = playbackControlsEnabled,
+                onClick = onRepeat,
+            )
+            WeBossBottomAction(MetrolistIcons.Outlined.Lyrics, stringResource(Res.string.lyrics), Modifier.weight(1f), active = isLyricsVisible, onClick = onLyrics)
+            WeBossBottomAction(
+                MetrolistIcons.Outlined.Bedtime,
+                stringResource(Res.string.weboss_timer),
+                Modifier.weight(1f),
+                active = isSleepTimerActive,
+                enabled = playbackControlsEnabled,
+                onClick = onSleepTimer,
+            )
+            WeBossBottomAction(MetrolistIcons.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue), Modifier.weight(1f), onClick = onQueue)
+        }
+    }
+}
+
+@Composable
+private fun WeBossBottomAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier,
+    active: Boolean? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val accent = Color(0xFF2196FF)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.semantics { if (active != null) selected = active },
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFF141414),
+        contentColor = Color.White.copy(alpha = if (enabled) 1f else 0.5f),
+        border = BorderStroke(1.dp, if (active == true) accent else Color(0xFF454545)),
+    ) {
+        Box(Modifier.heightIn(min = 60.dp)) {
+            Column(
+                Modifier.align(Alignment.Center).padding(horizontal = 2.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (active == true) {
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(5.dp).background(accent, CircleShape))
+            }
+        }
+    }
+}
 
 @Composable
 internal fun WeBossSongActions(

@@ -985,15 +985,17 @@ fun PlayerScreen(
                     (bottomSheetState.isExpanded && (isImmersive || uiState.isLyricsExpanded))
             )
 
-    val playerType = Settings.shared.playerType
-    // Opt-in layout that moves the top bar actions into the bottom controls.
-    val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
-    val useWeBossPortraitSongActions =
+    val isWeBossPortraitPlayer =
         platform.usesWeBossPortraitControls && !isTv && !isLandscape && windowWidth < 600.dp &&
-            !isInPipMode && !isFullscreen && !isVideoModeActive && !uiState.isLyricsVisible
+            !isInPipMode && !isFullscreen && !isVideoModeActive
+    val useWeBossBottomBar = isWeBossPortraitPlayer && !usesFullscreenThumbnail
+    val useWeBossPortraitSongActions = isWeBossPortraitPlayer && !uiState.isLyricsVisible
     val useWeBossPortraitControls = useWeBossPortraitSongActions && !usesFullscreenThumbnail
+    val playerType = if (useWeBossPortraitControls) PlayerType.MODERN else Settings.shared.playerType
+    // Keep the action strip in its own row in the WeBoss layout.
+    val playerActionsAtBottom = !useWeBossPortraitControls && Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
     val canvasLayers = remember(artworkAllowedOnNetwork) { CanvasLayers() }
@@ -1245,7 +1247,7 @@ fun PlayerScreen(
                     if (isImmersive) 16.dp else 0.dp,
                 )
             // Without the TV drag handle, the bottom controls with the moved actions fit the plain peek height.
-            val usesCompactQueuePeek = playerActionsAtBottom && !isTv
+            val usesCompactQueuePeek = playerActionsAtBottom && !isTv && !useWeBossBottomBar
             val queuePeekHeight =
                 when {
                     useLandscapeLayout -> 0.dp
@@ -2663,7 +2665,7 @@ fun PlayerScreen(
                                             canSeek = !isListenTogetherGuest,
                                             isCasting = castState.isConnected,
                                             songId = currentSong?.id,
-                                            progressColor = textBackgroundColor.takeIf { playerType == PlayerType.CLASSIC },
+                                            progressColor = textBackgroundColor.takeIf { useWeBossPortraitControls || playerType == PlayerType.CLASSIC },
                                             isLive = uiState.isLive || playbackResource?.isLive == true,
                                         )
                                     }
@@ -2681,7 +2683,7 @@ fun PlayerScreen(
                                             Spacer(modifier = Modifier.height(8.dp))
 
                                             when {
-                                                useWeBossPortraitControls && showWeBossSongActions && playerType == PlayerType.MODERN -> {
+                                                useWeBossPortraitControls -> {
                                                     WeBossPlaybackControls(
                                                         isPlaying = isPlaying,
                                                         isLoading = isPlayerLoading && contentActive &&
@@ -2905,7 +2907,31 @@ fun PlayerScreen(
                                     }
                                 },
                                 collapsedContent = {
-                                    if (playerType == PlayerType.CLASSIC) {
+                                    if (useWeBossBottomBar) {
+                                        WeBossBottomBar(
+                                            repeatMode = repeatMode,
+                                            isLyricsVisible = uiState.isLyricsVisible,
+                                            isSleepTimerActive = sleepTimerState.isActive,
+                                            playbackControlsEnabled = !isListenTogetherGuest,
+                                            onRepeat = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                viewModel.toggleRepeat()
+                                            },
+                                            onLyrics = {
+                                                hapticManager.toggle(!uiState.isLyricsVisible)
+                                                viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                                            },
+                                            onSleepTimer = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                showSleepTimerDialog = true
+                                            },
+                                            onQueue = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                openQueueSheet()
+                                            },
+                                            modifier = Modifier.padding(bottom = navigationBarBottomPadding),
+                                        )
+                                    } else if (playerType == PlayerType.CLASSIC) {
                                         VintageClassicBottomBar(
                                             queueText = stringResource(Res.string.queue),
                                             sleepTimerText = stringResource(Res.string.sleep_timer),

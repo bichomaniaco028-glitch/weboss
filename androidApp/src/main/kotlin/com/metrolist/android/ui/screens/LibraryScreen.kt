@@ -492,6 +492,7 @@ fun LibraryScreen(
                 items = uiState.items,
                 albumItems = uiState.albums,
                 autoPlaylists = autoPlaylists,
+                useWeBossLibraryStyle = !LocalIsTv.current,
                 hiddenItemKeys = hiddenItemKeys,
                 isLoading = uiState.isLoading,
                 error = uiState.error,
@@ -814,6 +815,7 @@ fun LibraryScreen(
 
         ScrollingAddButton(
             label = stringResource(Res.string.new_playlist),
+            useWeBossStyle = !LocalIsTv.current,
             onClick = { showNewPlaylistMenu = true },
             state = rememberScrollingFabState(activeLibraryGridState),
             modifier =

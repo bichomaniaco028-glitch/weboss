@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -98,6 +100,11 @@ import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.generated.resources.song_count
 import com.metrolist.shared.generated.resources.try_again
+import com.metrolist.shared.generated.resources.weboss_library_cached
+import com.metrolist.shared.generated.resources.weboss_library_download
+import com.metrolist.shared.generated.resources.weboss_library_liked
+import com.metrolist.shared.generated.resources.weboss_library_top100
+import com.metrolist.shared.generated.resources.weboss_library_uploaded
 import com.metrolist.shared.generated.resources.you
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
@@ -269,6 +276,7 @@ fun LibraryContent(
     onPlayAlbum: ((AlbumItem) -> Unit)? = null,
     presentation: LibraryPresentation = remember { LibraryPresentation() },
     albumItems: List<AlbumItem>? = null,
+    useWeBossLibraryStyle: Boolean = false,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -429,7 +437,11 @@ fun LibraryContent(
             if (persist) onManualOrderChange(reorderOrder)
         }
         val sizedGrid = isGridView && useGridItemSize && pinchColumns == 0
-        val gridGap = if (isGridView) (14 - (if (pinchColumns > 0) pinchColumns else gridColumns) * 2).dp else 8.dp
+        val gridGap = when {
+            isGridView -> (14 - (if (pinchColumns > 0) pinchColumns else gridColumns) * 2).dp
+            useWeBossLibraryStyle -> 6.dp
+            else -> 8.dp
+        }
         val currentLayout =
             LibraryLayout(
                 isGridView,
@@ -560,8 +572,13 @@ fun LibraryContent(
                                     isGridView,
                                     { onAutoPlaylistClick(playlist.type) },
                                 ) {
-                                    AutoPlaylistItem(playlist, isGridView, sharedArtwork("auto_${playlist.type}"))
+                                    AutoPlaylistItem(playlist, isGridView, sharedArtwork("auto_${playlist.type}"), useWeBossLibraryStyle)
                                 }
+                            }
+                        }
+                        if (useWeBossLibraryStyle && !isGridView && searchedAutoPlaylists.isNotEmpty() && searchedItems.isNotEmpty()) {
+                            item(key = "library_shortcuts_divider", contentType = "divider", span = { GridItemSpan(maxLineSpan) }) {
+                                HorizontalDivider(color = Color(0xFF393939))
                             }
                         }
                         if (searchedItems.isEmpty() && searchedAutoPlaylists.isEmpty() && !error) {
@@ -961,14 +978,33 @@ private fun AutoPlaylistItem(
     playlist: LibraryAutoPlaylist,
     isGridView: Boolean,
     artworkModifier: Modifier,
+    useWeBossLibraryStyle: Boolean,
 ) {
+    val customCover = Settings.shared.collectionCovers[playlist.type]
+    val cover = if (customCover != null) {
+        null
+    } else {
+        val weBossCover = if (useWeBossLibraryStyle) {
+            when (playlist.type) {
+                "liked" -> Res.drawable.weboss_library_liked
+                "downloaded" -> Res.drawable.weboss_library_download
+                "top100" -> Res.drawable.weboss_library_top100
+                "cached" -> Res.drawable.weboss_library_cached
+                "uploaded" -> Res.drawable.weboss_library_uploaded
+                else -> null
+            }
+        } else {
+            null
+        }
+        weBossCover ?: libraryCover(playlist.type)
+    }
     if (isGridView) {
         Box(Modifier.fillMaxWidth()) {
             GridCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
+                cover = cover,
                 title = playlist.title,
                 subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
+                thumbnail = customCover,
                 icon = playlist.icon,
                 artworkModifier = artworkModifier,
             )
@@ -977,10 +1013,10 @@ private fun AutoPlaylistItem(
     } else {
         Box(Modifier.fillMaxWidth()) {
             ListCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
+                cover = cover,
                 title = playlist.title,
                 subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
+                thumbnail = customCover,
                 icon = playlist.icon,
                 artworkModifier = artworkModifier,
             )

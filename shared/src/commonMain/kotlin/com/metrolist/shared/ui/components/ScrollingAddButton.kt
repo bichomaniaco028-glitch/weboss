@@ -9,11 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -29,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -143,6 +146,7 @@ fun ScrollingAddButton(
     state: ScrollingFabState,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
+    useWeBossStyle: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val isTv = LocalIsTv.current
@@ -150,6 +154,7 @@ fun ScrollingAddButton(
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
     val labelSpatial = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
     val expanded = isTv || state == ScrollingFabState.Expanded
+    val shape = if (useWeBossStyle) CircleShape else FloatingActionButtonDefaults.shape
     AnimatedVisibility(
         visible = visible && (isTv || state != ScrollingFabState.Hidden),
         modifier = modifier,
@@ -159,11 +164,14 @@ fun ScrollingAddButton(
         Box {
             FloatingActionButton(
                 onClick = onClick,
+                shape = shape,
+                containerColor = if (useWeBossStyle) Color(0xFF1A1A1A) else FloatingActionButtonDefaults.containerColor,
+                contentColor = if (useWeBossStyle) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier =
-                    Modifier
+                    (if (useWeBossStyle) Modifier.border(1.dp, Color(0xFF535353), shape) else Modifier)
                         .navigationPopupSource(
-                            FloatingActionButtonDefaults.shape,
-                        ).tvFocusHighlight(FloatingActionButtonDefaults.shape),
+                            shape,
+                        ).tvFocusHighlight(shape),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),

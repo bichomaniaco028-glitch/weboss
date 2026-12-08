@@ -76,8 +76,9 @@ private class PlaybackLoadControl(
                 .coerceAtMost(90_000_000L)
         loadingAudioBurst =
             when {
-                byteBudgetReached || parameters.bufferedDurationUs >= 90_000_000L -> false
+                // Keep playable time available even when prefetched samples fill the byte budget.
                 parameters.bufferedDurationUs < refillDurationUs -> true
+                byteBudgetReached || parameters.bufferedDurationUs >= 90_000_000L -> false
                 else -> loadingAudioBurst
             }
         return loadingAudioBurst
