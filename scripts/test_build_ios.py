@@ -27,7 +27,7 @@ def main():
     assert callers, "No iOS workflow callers checked"
 
     verify = (repository / ".github/workflows/build-ios.yml").read_text()
-    assert "    runs-on: macos-26" in verify
+    assert "    runs-on: macos-26-intel" in verify
     assert "    timeout-minutes: 90" in verify
     assert "      - name: Cache Kotlin Native toolchain" in verify
     assert "      - name: Compile iOS release framework" in verify
