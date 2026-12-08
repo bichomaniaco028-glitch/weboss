@@ -30,8 +30,8 @@ def main():
     assert "    runs-on: macos-26-intel" in verify
     assert "    timeout-minutes: 90" in verify
     assert "      - name: Cache Kotlin Native toolchain" in verify
-    assert "      - name: Compile iOS release framework" in verify
-    assert "./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --console=plain" in verify
+    assert "      - name: Compile iOS arm64 framework" in verify
+    assert "./gradlew :shared:linkDebugFrameworkIosArm64 --no-configuration-cache --console=plain" in verify
     assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
     ci = (repository / ".github/workflows/ci.yml").read_text()
     assert "uses: ./.github/actions/ci-changes" in ci

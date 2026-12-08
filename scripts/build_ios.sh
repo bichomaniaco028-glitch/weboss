@@ -22,6 +22,11 @@ while [[ $# -gt 0 ]]; do
       configuration="Release"
       shift
       ;;
+    --ipa-debug)
+      mode="ipa"
+      configuration="Debug"
+      shift
+      ;;
     --device)
       mode="device"
       configuration="Debug"
@@ -80,6 +85,7 @@ if [[ "$mode" == "ipa" ]]; then
     CODE_SIGN_IDENTITY="" \
     AD_HOC_CODE_SIGNING_ALLOWED=YES \
     ENABLE_DEBUG_DYLIB=NO \
+    ONLY_ACTIVE_ARCH=NO \
     ARCHS=arm64 \
     COMPILER_INDEX_STORE_ENABLE=NO \
     MARKETING_VERSION="$marketing_version" \

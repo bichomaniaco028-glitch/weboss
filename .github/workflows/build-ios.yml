@@ -16,9 +16,10 @@ jobs:
       contents: read
     env:
       GRADLE_OPTS: >-
-        -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
+        -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
       ORG_GRADLE_PROJECT_metrolist.verifyPackaging: "false"
+      ORG_GRADLE_PROJECT_kotlin.native.jvmargs: "-Xmx6g"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -51,21 +52,13 @@ jobs:
           restore-keys: |
             konan-v1-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Configure Gradle and Kotlin Native heap
-        run: |
-          mkdir -p ~/.gradle
-          printf '%s\n' \
-            'org.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8' \
-            'kotlin.native.jvmargs=-Xmx9g' \
-            >> ~/.gradle/gradle.properties
-
-      - name: Compile iOS release framework
+      - name: Compile iOS arm64 framework
         env:
-          CONFIGURATION: Release
-        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --console=plain
+          CONFIGURATION: Debug
+        run: ./gradlew :shared:linkDebugFrameworkIosArm64 --no-configuration-cache --console=plain -Pkotlin.native.jvmargs=-Xmx6g
 
       - name: Build unsigned WeBoss IPA
-        run: ./scripts/build_ios.sh --ipa
+        run: ./scripts/build_ios.sh --ipa-debug
 
       - name: Verify and upload IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 / v4
