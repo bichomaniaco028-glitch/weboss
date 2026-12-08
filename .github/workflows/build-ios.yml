@@ -51,6 +51,14 @@ jobs:
           restore-keys: |
             konan-v1-${{ runner.os }}-${{ runner.arch }}-
 
+      - name: Configure Gradle and Kotlin Native heap
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8' \
+            'kotlin.native.jvmargs=-Xmx9g' \
+            >> ~/.gradle/gradle.properties
+
       - name: Compile iOS release framework
         env:
           CONFIGURATION: Release
@@ -110,6 +118,11 @@ jobs:
           CONFIGURATION: Debug
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --no-configuration-cache --console=plain
 
+      - name: Install virtual audio device for Simulator
+        run: |
+          brew install --cask blackhole-2ch || true
+          sudo killall coreaudiod || true
+
       - name: Build and verify on iOS Simulator
         run: |
           set -euo pipefail
@@ -121,18 +134,29 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" dist/Metrolist.app
           mkdir -p dist/screenshots
+          data_dir="$(xcrun simctl get_app_container "$device" com.metrolist.MetrolistApp data)"
           xcrun simctl launch "$device" com.metrolist.MetrolistApp
-          sleep 8
+          sleep 10
           xcrun simctl spawn "$device" launchctl list | grep -i metrolist | tee dist/screenshots/onboarding-proc.txt || true
           xcrun simctl io "$device" screenshot dist/screenshots/ios-onboarding.png
+          if [ -d "$data_dir/Library/Application Support/metrolist/crashes" ]; then
+            cp -R "$data_dir/Library/Application Support/metrolist/crashes" dist/screenshots/crashes-first || true
+            echo "=== CRASH REPORTS (FIRST LAUNCH) ==="
+            head -c 8000 "$data_dir/Library/Application Support/metrolist/crashes/"* 2>/dev/null || true
+          fi
           xcrun simctl terminate "$device" com.metrolist.MetrolistApp || true
-          data_dir="$(xcrun simctl get_app_container "$device" com.metrolist.MetrolistApp data)"
+          rm -rf "$data_dir/Library/Application Support/metrolist/crashes"
           mkdir -p "$data_dir/Library/Preferences"
           defaults write "$data_dir/Library/Preferences/com.metrolist.MetrolistApp" iosOnboardingComplete -bool true
           xcrun simctl launch "$device" com.metrolist.MetrolistApp
           sleep 10
-          xcrun simctl spawn "$device" launchctl list | grep -i metrolist | tee dist/screenshots/home-proc.txt
+          xcrun simctl spawn "$device" launchctl list | grep -i metrolist | tee dist/screenshots/home-proc.txt || true
           xcrun simctl io "$device" screenshot dist/screenshots/ios-home.png
+          if [ -d "$data_dir/Library/Application Support/metrolist/crashes" ]; then
+            cp -R "$data_dir/Library/Application Support/metrolist/crashes" dist/screenshots/crashes-home || true
+            echo "=== CRASH REPORTS (HOME LAUNCH) ==="
+            head -c 8000 "$data_dir/Library/Application Support/metrolist/crashes/"* 2>/dev/null || true
+          fi
           xcrun simctl shutdown "$device" || true
 
       - name: Upload Simulator screenshots
