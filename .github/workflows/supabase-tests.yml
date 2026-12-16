@@ -1,0 +1,41 @@
+name: Supabase tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/supabase-tests.yml'
+      - 'supabase/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/supabase-tests.yml'
+      - 'supabase/**'
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
+      - name: Start local database
+        run: supabase db start
+      - name: Run database authorization tests
+        run: supabase test db
+      - name: Install Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Check and test Edge Function
+        run: |
+          deno check supabase/functions/admin-role-check/index.ts
+          deno lint supabase/functions/admin-role-check
+          deno fmt --check supabase/functions/admin-role-check
+          deno test supabase/functions/admin-role-check
