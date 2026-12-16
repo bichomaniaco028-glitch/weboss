@@ -623,8 +623,42 @@ val generateBuildConfig =
                 .orElse(providers.provider { "" })
                 .get()
                 .trim()
+        val webossSupabaseUrl =
+            providers
+                .gradleProperty("WEBOSS_SUPABASE_URL")
+                .filter { it.isNotEmpty() }
+                .orElse(providers.environmentVariable("WEBOSS_SUPABASE_URL").filter { it.isNotEmpty() })
+                .orElse(providers.provider { localProperties.getProperty("WEBOSS_SUPABASE_URL").orEmpty() }.filter { it.isNotEmpty() })
+                .orElse(providers.provider { "" })
+                .get()
+                .trim()
+        val webossSupabasePublishableKey =
+            providers
+                .gradleProperty("WEBOSS_SUPABASE_PUBLISHABLE_KEY")
+                .filter { it.isNotEmpty() }
+                .orElse(providers.environmentVariable("WEBOSS_SUPABASE_PUBLISHABLE_KEY").filter { it.isNotEmpty() })
+                .orElse(providers.provider { localProperties.getProperty("WEBOSS_SUPABASE_PUBLISHABLE_KEY").orEmpty() }.filter { it.isNotEmpty() })
+                .orElse(providers.provider { "" })
+                .get()
+                .trim()
         require(lyprioBaseUrl.isBlank() == lyprioHmacKey.isBlank()) {
             "LYPRIO_BASE_URL and LYPRIO_HMAC_KEY must be configured together"
+        }
+        require(webossSupabaseUrl.isBlank() == webossSupabasePublishableKey.isBlank()) {
+            "WEBOSS_SUPABASE_URL and WEBOSS_SUPABASE_PUBLISHABLE_KEY must be configured together"
+        }
+        if (webossSupabaseUrl.isNotBlank()) {
+            val uri = URI(webossSupabaseUrl)
+            require(
+                !uri.host.isNullOrBlank() &&
+                    uri.rawUserInfo == null &&
+                    uri.rawQuery == null &&
+                    uri.rawFragment == null &&
+                    (
+                        (uri.scheme == "https" && (uri.port == -1 || uri.port == 443)) ||
+                            (debugValue && uri.scheme == "http")
+                    ),
+            ) { "WEBOSS_SUPABASE_URL must use HTTPS on port 443; HTTP is allowed only in debug builds" }
         }
         if (lyprioBaseUrl.isNotBlank()) {
             val uri = URI(lyprioBaseUrl)
@@ -644,6 +678,8 @@ val generateBuildConfig =
         }
         inputs.property("lastFmKey", lastFmKey)
         inputs.property("lastFmSecret", lastFmSecret)
+        inputs.property("webossSupabaseUrl", webossSupabaseUrl)
+        inputs.property("webossSupabasePublishableKey", webossSupabasePublishableKey)
         // shortcut: BuildConfig is per invocation, so an Izzy build leaves Lyprio out of every APK it assembles; build Izzy alone.
         inputs.property("lyprioBaseUrl", if (isIzzyTask) "" else lyprioBaseUrl)
         inputs.property("lyprioHmacKey", if (isIzzyTask) "" else lyprioHmacKey)
@@ -679,6 +715,8 @@ val generateBuildConfig =
                 object BuildConfig {
                     const val LASTFM_API_KEY = "${inputs.properties["lastFmKey"]}"
                     const val LASTFM_SECRET = "${inputs.properties["lastFmSecret"]}"
+                    const val WEBOSS_SUPABASE_URL = "${inputs.properties["webossSupabaseUrl"]}"
+                    const val WEBOSS_SUPABASE_PUBLISHABLE_KEY = "${inputs.properties["webossSupabasePublishableKey"]}"
                     const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
                     const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"

@@ -82,6 +82,7 @@ stuff/*
 skills
 dist/
 tools/
+/supabase/.temp/
 scripts/.fonts/
 __pycache__/
 /linter/
