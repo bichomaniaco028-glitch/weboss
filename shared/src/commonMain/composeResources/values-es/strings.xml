@@ -861,6 +861,16 @@
     <string name="share_album">Compartir álbum</string>
     <string name="share_artist">Compartir artista</string>
     <string name="share_playlist">Compartir lista</string>
+    <string name="playlist_collaboration">Playlist colaborativa</string>
+    <string name="playlist_collaboration_join">Unirse a una playlist</string>
+    <string name="playlist_collaboration_login">Inicia sesión en WeBoss con tu cuenta de YouTube Music.</string>
+    <string name="playlist_collaboration_unlisted_message">Se rechazó la invitación. Si es tu playlist privada, puedes ponerla como no listada para que la abra quien tenga el enlace.</string>
+    <string name="playlist_collaboration_invite_message">Copia una invitación para que tus amigos añadan canciones con sus cuentas.</string>
+    <string name="playlist_collaboration_link">Enlace de invitación</string>
+    <string name="playlist_collaboration_error">YouTube Music no pudo completar la solicitud. Comprueba tu cuenta y vuelve a intentarlo.</string>
+    <string name="playlist_collaboration_create">Crear y copiar invitación</string>
+    <string name="playlist_collaboration_unlisted">Poner como no listada</string>
+    <string name="playlist_collaboration_copied">Invitación copiada</string>
     <string name="share_podcast">Compartir pódcast</string>
     <string name="share_song">Compartir canción</string>
     <string name="shuffle_playlist">Reproducir lista aleatoriamente</string>
@@ -2642,4 +2652,14 @@
     <string name="wrapped_longest_streak">Tu racha más larga</string>
     <string name="wrapped_longest_session">Su sesión más larga</string>
     <string name="wrapped_biggest_day">Tu día más grande</string>
+    <string name="wrapped_home_title">Tu Wrapped %1$s</string>
+    <string name="wrapped_home_body">Un resumen de tu año musical.</string>
+    <string name="weboss_active_days">Días activos</string>
+    <string name="weboss_monthly_listening">Reproducciones por mes</string>
+    <string name="profile_performance">Ver rendimiento</string>
+    <string name="profile_your_account">Tu cuenta</string>
+    <plurals name="profile_active_integrations">
+        <item quantity="one">%1$d activa</item>
+        <item quantity="other">%1$d activas</item>
+    </plurals>
 </resources>

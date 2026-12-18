@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -254,6 +255,7 @@ fun CompactSearchBar(
     focusRequester: FocusRequester? = null,
     onClose: (() -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
+    outlined: Boolean = false,
 ) {
     val textFieldState = rememberTextFieldState(initialText = query)
     val focusManager = LocalFocusManager.current
@@ -273,7 +275,9 @@ fun CompactSearchBar(
     Surface(
         modifier = modifier.height(46.dp),
         shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+        color = if (outlined) MaterialTheme.colorScheme.surface else
+            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+        border = if (outlined) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant) else null,
     ) {
         Row(
             modifier =

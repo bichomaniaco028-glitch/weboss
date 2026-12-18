@@ -324,6 +324,7 @@ import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
+import com.metrolist.shared.ui.components.WeBossScreenTitle
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
@@ -581,6 +582,14 @@ fun MetrolistApp(
         }
         var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
         var pendingRoomCode by rememberSaveable { mutableStateOf<String?>(null) }
+        var pendingPlaylistInvite by remember { mutableStateOf<String?>(null) }
+        pendingPlaylistInvite?.let { url ->
+            PlaylistCollaborationDialog(
+                initialUrl = url,
+                onDismiss = { pendingPlaylistInvite = null },
+                onJoined = { navigator.navigate(Screen.Playlist(it)) },
+            )
+        }
         var continuePlaybackPromptHandled by rememberSaveable { mutableStateOf(false) }
         var showContinuePlaybackPrompt by rememberSaveable { mutableStateOf(false) }
 
@@ -1317,6 +1326,10 @@ fun MetrolistApp(
 
                             is IncomingDestination.Playlist -> {
                                 navigator.navigate(Screen.Playlist(destination.id))
+                            }
+
+                            is IncomingDestination.PlaylistCollaboration -> {
+                                pendingPlaylistInvite = destination.url
                             }
 
                             is IncomingDestination.AutoPlaylist -> {
@@ -2252,16 +2265,11 @@ private fun AppTitleWithUpdateWarning(
     showWarning: Boolean,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-        )
+        WeBossScreenTitle(title, Modifier.weight(1f))
         if (showWarning) {
             Text(
                 text = stringResource(Res.string.updates_pending_parenthetical),
-                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
+                modifier = Modifier.padding(start = 8.dp),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
@@ -2354,6 +2362,10 @@ sealed class IncomingDestination {
 
     data class Playlist(
         val id: String,
+    ) : IncomingDestination()
+
+    data class PlaylistCollaboration(
+        val url: String,
     ) : IncomingDestination()
 
     data class AutoPlaylist(
@@ -2461,6 +2473,7 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
 }
 
 private fun incomingUrlDestination(rawUri: String): IncomingDestination? {
+    if (playlistCollaborationInvite(rawUri) != null) return IncomingDestination.PlaylistCollaboration(rawUri)
     parseYouTubePodcastId(rawUri)?.let { return IncomingDestination.Podcast(it) }
     parseListenTogetherInvitation(rawUri)?.let { return IncomingDestination.ListenTogether(it) }
     extractListenTogetherRoomCode(rawUri)?.let { return IncomingDestination.ListenTogether(it) }

@@ -135,6 +135,7 @@ private const val RELEASE_STATS_TIMEOUT_MS = 2_000L
 private const val MUSIC_VIDEO_TAG = "MusicVideo"
 private const val RESTART_CURRENT_ITEM_THRESHOLD_MS = 5_000L
 private const val SWITCH_READY_BUFFER_MS = 500L
+private const val QUEUE_NEXT_PRELOAD_DURATION_US = 5_000_000L
 private const val SWITCH_RETARGET_THRESHOLD_MS = 100L
 private const val MAX_SWITCH_RETARGETS = 3
 private const val STATE_UPDATE_INTERVAL_MS = 100L
@@ -445,6 +446,8 @@ class ExoPlaybackPlayer(
             .build()
             .apply {
                 createdPlayer = this
+                // Buffer the next queued source while the current track is still playing.
+                setPreloadConfiguration(ExoPlayer.PreloadConfiguration(QUEUE_NEXT_PRELOAD_DURATION_US))
                 setAudioSessionId(audioSessionId)
                 setHandleAudioBecomingNoisy(true)
                 normalizationProcessors[this] = normalization

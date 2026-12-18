@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -135,15 +136,25 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
-    val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
+    val darkMiniPlayer = settings.getCurrentThemeIsDark()
+    val containerColor = if (darkMiniPlayer) Color(0xFF17171B) else scheme.primaryContainer
+    val onContainer = if (darkMiniPlayer) Color.White else scheme.onPrimaryContainer
+    val sideButtonBackground = if (darkMiniPlayer) Color.Transparent else scheme.onPrimary
+    val sideButtonTint = if (darkMiniPlayer) Color.White else scheme.primary
+    val playBackground = if (darkMiniPlayer) Color.White else scheme.primary
+    val playTint = if (darkMiniPlayer) Color.Black else scheme.onPrimary
+    val useAnimatedArtwork = settings.expressiveMiniPlayerCookieArtwork && !darkMiniPlayer
+    val artworkShape = when {
+        darkMiniPlayer -> RoundedCornerShape(7.dp)
+        useAnimatedArtwork -> currentSongArtworkShape()
+        else -> CircleShape
+    }
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val artworkMotionScale = scope.coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val artworkMotionEnabled =
-        settings.expressiveMiniPlayerCookieArtwork && settings.expressiveMiniPlayerShapeMotion &&
+        useAnimatedArtwork && settings.expressiveMiniPlayerShapeMotion &&
             artworkMotionScale > 0f && !rememberReducedMotion()
     val artworkShapeRotation by rememberArtworkShapeRotation(
         spinning = active && isPlaying,
@@ -205,7 +216,7 @@ fun ExpressiveMiniPlayer(
                     },
                 ),
         onClick = onExpand,
-        cornerRadius = ExpressiveMiniPlayerCornerRadius,
+        cornerRadius = if (darkMiniPlayer) 14.dp else ExpressiveMiniPlayerCornerRadius,
         expressive = true,
         color = containerColor,
         elevation = 3.dp,
@@ -323,8 +334,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipPrevious,
                                         description = stringResource(Res.string.previous),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = sideButtonBackground,
+                                        tint = sideButtonTint,
                                         enabled = canSkipPrevious,
                                         onClick = onSkipPrevious,
                                     )
@@ -336,8 +347,8 @@ fun ExpressiveMiniPlayer(
                                             playbackActionIcon
                                                 ?: if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
                                         description = playLabel,
-                                        background = scheme.primary,
-                                        tint = scheme.onPrimary,
+                                        background = playBackground,
+                                        tint = playTint,
                                         enabled = playbackEnabled,
                                         onClick = onTogglePlay,
                                     )
@@ -347,8 +358,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipNext,
                                         description = stringResource(Res.string.next),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = sideButtonBackground,
+                                        tint = sideButtonTint,
                                         enabled = canSkipNext,
                                         onClick = onSkipNext,
                                     )
@@ -358,8 +369,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
                                         description = stringResource(Res.string.add_to_playlist),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = sideButtonBackground,
+                                        tint = sideButtonTint,
                                         enabled = onAddToPlaylist != null,
                                         onClick = {
                                             haptics.perform(HapticEvent.PRESS)
@@ -384,8 +395,8 @@ fun ExpressiveMiniPlayer(
                                                     Res.string.mini_player_subscribe_artist
                                                 },
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = sideButtonBackground,
+                                        tint = sideButtonTint,
                                         enabled = onSubscribeToggle != null,
                                         onClick = {
                                             haptics.toggle(!isArtistSubscribed)
@@ -401,8 +412,8 @@ fun ExpressiveMiniPlayer(
                                             stringResource(
                                                 if (isLiked) Res.string.remove_from_favorites else Res.string.add_to_favorites,
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = if (isLiked) scheme.error else scheme.primary,
+                                        background = sideButtonBackground,
+                                        tint = if (isLiked) scheme.error else sideButtonTint,
                                         enabled = onLike != null,
                                         onClick = {
                                             haptics.toggle(!isLiked)

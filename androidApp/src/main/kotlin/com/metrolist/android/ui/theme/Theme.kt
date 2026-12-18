@@ -37,6 +37,7 @@ import androidx.core.view.WindowCompat
 import com.metrolist.android.extensions.findActivity
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
@@ -126,11 +127,28 @@ fun MetrolistTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+        remember(baseColorScheme, pureBlack, darkTheme, paletteStyle) {
+            val scheme = if (darkTheme && pureBlack) baseColorScheme.pureBlack() else baseColorScheme
+            if (darkTheme && !pureBlack && paletteStyle == ThemePaletteStyle.MONOCHROME) {
+                scheme.copy(
+                    primary = Color.White,
+                    onPrimary = Color.Black,
+                    primaryContainer = Color(0xFF252528),
+                    onPrimaryContainer = Color.White,
+                    secondaryContainer = Color(0xFF222225),
+                    onSecondaryContainer = Color.White,
+                    surface = Color(0xFF0C0C0E),
+                    background = Color(0xFF0C0C0E),
+                    onSurface = Color.White,
+                    onSurfaceVariant = Color(0xFFC9C9CD),
+                    surfaceContainerLow = Color(0xFF101013),
+                    surfaceContainer = Color(0xFF151518),
+                    surfaceContainerHigh = Color(0xFF1C1C20),
+                    surfaceContainerHighest = Color(0xFF242428),
+                    outlineVariant = Color(0xFF303035),
+                )
             } else {
-                baseColorScheme
+                scheme
             }
         }
 
