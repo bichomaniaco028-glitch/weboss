@@ -33,12 +33,12 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -110,6 +110,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.HistoryEntryGroupPosition
 import com.metrolist.shared.ui.components.HistoryEntryRow
+import com.metrolist.shared.ui.components.WeBossScreenTitle
 import com.metrolist.shared.ui.components.HistoryFilterBar
 import com.metrolist.shared.ui.components.HistoryFilterBarText
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
@@ -232,7 +233,7 @@ fun HistoryContent(
     }
 
     val largeTopBar = !isSelectMode && onNavigateBack != null
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Column(
         modifier
             .fillMaxSize()
@@ -254,8 +255,8 @@ fun HistoryContent(
                 moreEnabled = true,
             )
         } else if (onNavigateBack != null) {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(Res.string.history), fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight) },
+            TopAppBar(
+                title = { WeBossScreenTitle(stringResource(Res.string.history)) },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,

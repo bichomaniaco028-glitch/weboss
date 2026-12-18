@@ -2647,6 +2647,16 @@
     <string name="share_artist">Share artist</string>
     <!-- Translators: Imperative action label for share playlist in the multiple app screens. -->
     <string name="share_playlist">Share playlist</string>
+    <string name="playlist_collaboration">Collaborative playlist</string>
+    <string name="playlist_collaboration_join">Join a playlist</string>
+    <string name="playlist_collaboration_login">Sign in to YouTube Music in WeBoss with your own account.</string>
+    <string name="playlist_collaboration_unlisted_message">The invitation was rejected. If this is your private playlist, you can make it unlisted so people with the link can open it.</string>
+    <string name="playlist_collaboration_invite_message">Copy an invitation so your friends can add songs with their accounts.</string>
+    <string name="playlist_collaboration_link">Invitation link</string>
+    <string name="playlist_collaboration_error">YouTube Music could not complete the request. Check your account and try again.</string>
+    <string name="playlist_collaboration_create">Create and copy invitation</string>
+    <string name="playlist_collaboration_unlisted">Make unlisted</string>
+    <string name="playlist_collaboration_copied">Invitation copied</string>
     <!-- Translators: Imperative action label for share podcast in the Home screen and Library. -->
     <string name="share_podcast">Share podcast</string>
     <!-- Translators: Imperative action label for share song in the multiple app screens. -->
@@ -5853,4 +5863,12 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">WeBoss uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <string name="weboss_active_days">Active days</string>
+    <string name="weboss_monthly_listening">Plays by month</string>
+    <string name="profile_performance">View performance</string>
+    <string name="profile_your_account">Your account</string>
+    <plurals name="profile_active_integrations">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
 </resources>

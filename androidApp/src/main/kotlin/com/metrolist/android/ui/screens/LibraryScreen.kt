@@ -138,6 +138,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.initialLibraryFilter
 import com.metrolist.shared.state.AlbumLikeState
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.android.ui.PlaylistCollaborationDialog
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.UploadNotificationState
 import com.metrolist.shared.ui.LocalIsTv
@@ -228,6 +229,13 @@ fun LibraryScreen(
         }
     }
     var showNewPlaylistMenu by remember { mutableStateOf(false) }
+    var showPlaylistJoin by remember { mutableStateOf(false) }
+    if (showPlaylistJoin) {
+        PlaylistCollaborationDialog(
+            onDismiss = { showPlaylistJoin = false },
+            onJoined = { onNavigateToPlaylist(it, null) },
+        )
+    }
     var selectedFilter by
         remember {
             mutableStateOf(
@@ -829,9 +837,9 @@ fun LibraryScreen(
             ) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 2).shape).navigationPopupSource(),
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 3).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
+                        shape = groupedMenuItemShapes(0, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()
@@ -840,12 +848,21 @@ fun LibraryScreen(
                         },
                     )
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(1, 2).shape),
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(1, 3).shape),
                         text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
+                        shape = groupedMenuItemShapes(1, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             onNavigateToPlaylistImport()
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(2, 3).shape),
+                        text = { Text(androidx.compose.ui.res.stringResource(com.metrolist.android.R.string.playlist_collaboration_join)) },
+                        shape = groupedMenuItemShapes(2, 3).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            showPlaylistJoin = true
                         },
                     )
                 }

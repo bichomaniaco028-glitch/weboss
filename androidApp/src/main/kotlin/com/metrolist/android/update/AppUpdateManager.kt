@@ -16,6 +16,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
@@ -25,10 +26,6 @@ import com.metrolist.shared.generated.resources.updates_notification_text
 import com.metrolist.shared.generated.resources.updates_notification_title
 import com.metrolist.shared.network.sharedOkHttpClient
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.update.NIGHTLY_TAG
-import com.metrolist.shared.update.ReleaseVersion
-import com.metrolist.shared.update.checkNightly
-import com.metrolist.shared.update.followsNightlyUpdates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,8 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.Request
@@ -49,50 +44,6 @@ import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-
-@Serializable
-data class GitHubRelease(
-    @SerialName("tag_name") val tagName: String,
-    val name: String? = null,
-    val body: String? = null,
-    val draft: Boolean = false,
-    val prerelease: Boolean = false,
-    @SerialName("published_at") val publishedAt: String? = null,
-    @SerialName("html_url") val htmlUrl: String,
-    @SerialName("target_commitish") val targetCommit: String? = null,
-    val assets: List<GitHubReleaseAsset> = emptyList(),
-) {
-    val version: String get() = tagName.removePrefix("v")
-    val isNightly: Boolean get() = tagName == NIGHTLY_TAG && !draft
-
-    /** Nightlies share one tag, so their package digest tells them apart. */
-    val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${apk?.digest}" else version
-    val isPublishedStable: Boolean
-        get() = !draft && !prerelease && ReleaseVersion.parse(tagName)?.prerelease?.isEmpty() == true
-    val apk: GitHubReleaseAsset?
-        get() {
-            val candidates =
-                assets.filter { asset ->
-                    asset.state == "uploaded" &&
-                        asset.name.endsWith(".apk", ignoreCase = true) &&
-                        BLOCKED_APK_MARKERS.none { marker -> asset.name.contains(marker, ignoreCase = true) }
-                }
-            val preferredNames =
-                PREFERRED_APK_NAMES + listOf("metrolist-android-$version.apk", "metrolist-android-$version-universal.apk")
-            return preferredNames.firstNotNullOfOrNull { preferred ->
-                candidates.singleOrNull { it.name.equals(preferred, ignoreCase = true) }
-            }
-        }
-}
-
-@Serializable
-data class GitHubReleaseAsset(
-    val name: String,
-    val state: String,
-    val size: Long,
-    val digest: String? = null,
-    @SerialName("browser_download_url") val downloadUrl: String,
-)
 
 sealed interface AppUpdateState {
     data object Idle : AppUpdateState
@@ -130,12 +81,9 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases?per_page=50"
-    private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases/tags/$NIGHTLY_TAG"
     private const val NOTIFICATION_ID = 1400
     private const val INSTALL_RESULT_NOTIFICATION_ID = 1401
     private const val INSTALL_PROMPT_NOTIFICATION_ID = 1402
-    private const val MAX_APK_BYTES = 512L * 1024 * 1024
     private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024
 
     val currentVersion: String = BuildConfig.VERSION_NAME
@@ -217,14 +165,7 @@ object AppUpdateManager {
         networkEnabled: Boolean,
     ): GitHubRelease? {
         if (!BuildConfig.UPDATER_ENABLED) return null
-        if (Settings.shared.updateCacheSource != CACHE_SOURCE) {
-            Settings.shared.updateCacheSource = CACHE_SOURCE
-            Settings.shared.lastUpdateCheckAttemptTimestamp = 0L
-            Settings.shared.lastUpdateCheckTimestamp = 0L
-            Settings.shared.cachedAvailableUpdateJson = ""
-            Settings.shared.cachedUpdateReleasesJson = ""
-            Settings.shared.pendingUpdateReleaseJson = ""
-        }
+        operationMutex.withLock { resetUpdateCacheIfNeeded() }
         val now = System.currentTimeMillis()
         val lastAttempt = Settings.shared.lastUpdateCheckAttemptTimestamp
         val checkIsDue = lastAttempt !in 1..now || now - lastAttempt >= CHECK_INTERVAL_MILLIS
@@ -249,9 +190,24 @@ object AppUpdateManager {
         return cached
     }
 
+    private fun resetUpdateCacheIfNeeded() {
+        val settings = Settings.shared
+        if (settings.updateCacheSource == CACHE_SOURCE) return
+        settings.lastUpdateCheckAttemptTimestamp = 0L
+        settings.lastUpdateCheckTimestamp = 0L
+        settings.cachedAvailableUpdateJson = ""
+        settings.cachedUpdateReleasesJson = ""
+        settings.pendingUpdateReleaseJson = ""
+        settings.lastNotifiedUpdateVersion = ""
+        settings.updatePromptVersion = ""
+        settings.launchesSinceUpdatePrompt = 0
+        settings.updateCacheSource = CACHE_SOURCE
+    }
+
     suspend fun loadReleaseHistory() =
         withContext(Dispatchers.IO) {
             operationMutex.withLock {
+                resetUpdateCacheIfNeeded()
                 if (mutableReleases.value.isEmpty()) mutableReleases.value = cachedReleases()
             }
         }
@@ -265,6 +221,7 @@ object AppUpdateManager {
         withContext(Dispatchers.IO) {
             operationMutex.withLock {
                 if (!BuildConfig.UPDATER_ENABLED) return@withLock null
+                resetUpdateCacheIfNeeded()
                 val active = mutableState.value
                 when (active) {
                     is AppUpdateState.Downloading -> {
@@ -297,33 +254,22 @@ object AppUpdateManager {
                     val request =
                         Request
                             .Builder()
-                            .url(RELEASES_URL)
+                            .url(WEBOSS_RELEASES_URL)
                             .header("Accept", "application/vnd.github+json")
                             .header("X-GitHub-Api-Version", "2022-11-28")
-                            .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
+                            .header("User-Agent", "WeBoss/${BuildConfig.VERSION_NAME}")
                             .build()
                     val allReleases =
                         client.newCall(request).execute().use { response ->
                             check(response.isSuccessful) { "GitHub returned ${response.code}" }
                             json.decodeFromString<List<GitHubRelease>>(checkNotNull(response.body).string())
                         }
-                    val publicReleases =
-                        allReleases
-                            .filter { release -> !release.draft && ReleaseVersion.parse(release.tagName) != null }
-                            .sortedWith { left, right -> compareVersions(right.version, left.version) }
+                    val publicReleases = publishedWeBossReleases(allReleases)
                     mutableReleases.value = publicReleases
                     if (!crashRecovery) Settings.shared.cachedUpdateReleasesJson = json.encodeToString(publicReleases)
                     val now = System.currentTimeMillis()
                     if (!crashRecovery) Settings.shared.lastUpdateCheckTimestamp = now
-                    val update =
-                        publicReleases.firstOrNull { release ->
-                            (crashRecovery || release.isPublishedStable) &&
-                                compareVersions(release.version, currentVersion) > 0
-                        } ?: allReleases.firstOrNull(GitHubRelease::isNightly)?.takeIf { nightly ->
-                            // A crash offers the nightly even on the stable channel, since it may already carry the fix.
-                            (crashRecovery || followsNightlyUpdates(Settings.shared.updateChannel, currentVersion)) &&
-                                isNewNightly(nightly, confirm = !crashRecovery)
-                        }
+                    val update = newestWeBossUpdate(allReleases, currentVersion)
                     if (!crashRecovery) Settings.shared.cachedAvailableUpdateJson = update?.let { json.encodeToString(it) }.orEmpty()
                     val nextState = if (update == null) AppUpdateState.UpToDate(now) else AppUpdateState.Available(update)
                     if (preserveInstallError) {
@@ -351,35 +297,8 @@ object AppUpdateManager {
         release: GitHubRelease,
         crashRecovery: Boolean = false,
         skipVerification: Boolean = false,
-    ) {
-        if (!downloadOnce(context, release, crashRecovery, skipVerification) || !release.isNightly) return
-        // A nightly rebuilt after the check replaced its asset. The fresh digest still comes from the GitHub API,
-        // and the signing-key check still applies to the new package.
-        val fresh = withContext(Dispatchers.IO) { runCatching(::fetchNightlyRelease).getOrNull() } ?: return
-        if (fresh.apk?.digest == null || fresh.updateKey == release.updateKey) return
-        if (!crashRecovery) Settings.shared.cachedAvailableUpdateJson = json.encodeToString(fresh)
-        downloadOnce(context, fresh, crashRecovery, skipVerification)
-    }
+    ) = downloadOnce(context, release, crashRecovery, skipVerification)
 
-    private fun fetchNightlyRelease(): GitHubRelease? {
-        val request =
-            Request
-                .Builder()
-                .url(NIGHTLY_RELEASE_URL)
-                .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
-                .build()
-        return client
-            .newCall(request)
-            .execute()
-            .use { response ->
-                check(response.isSuccessful) { "GitHub returned ${response.code}" }
-                json.decodeFromString<GitHubRelease>(checkNotNull(response.body).string())
-            }.takeIf(GitHubRelease::isNightly)
-    }
-
-    /** Returns true when the package did not match the release's size or digest. */
     @SuppressLint("UsableSpace")
     private suspend fun downloadOnce(
         context: Context,
@@ -387,7 +306,6 @@ object AppUpdateManager {
         crashRecovery: Boolean,
         skipVerification: Boolean,
     ) = withContext(Dispatchers.IO) {
-        var packageMismatch = false
         operationMutex.withLock {
             when (val active = mutableState.value) {
                 is AppUpdateState.Downloading -> if (active.release.updateKey == release.updateKey) return@withLock
@@ -402,16 +320,16 @@ object AppUpdateManager {
                 return@withLock
             }
             runCatching {
-                check(asset.size in 1..MAX_APK_BYTES) { "Invalid update size" }
+                check(asset.size in 1..MAX_UPDATE_APK_BYTES) { "Invalid update size" }
                 val updateDir = File(context.cacheDir, "updates").apply { mkdirs() }
                 updateDir.listFiles()?.forEach(File::delete)
-                val partial = File(updateDir, "Metrolist-${release.version}.apk.part")
-                val output = File(updateDir, "Metrolist-${release.version}.apk")
+                val partial = File(updateDir, "WeBoss-${release.version}.apk.part")
+                val output = File(updateDir, "WeBoss-${release.version}.apk")
                 val request =
                     Request
                         .Builder()
                         .url(asset.downloadUrl)
-                        .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
+                        .header("User-Agent", "WeBoss/${BuildConfig.VERSION_NAME}")
                         .build()
                 var downloaded = 0L
                 val call = client.newCall(request).also { activeDownload = it }
@@ -420,8 +338,7 @@ object AppUpdateManager {
                     val body = checkNotNull(response.body)
                     val responseLength = body.contentLength()
                     if (responseLength >= 0 && responseLength != asset.size) {
-                        packageMismatch = true
-                        error("Update response size mismatch")
+                            error("Update response size mismatch")
                     }
                     check(updateDir.usableSpace > asset.size + MIN_FREE_SPACE_BYTES) { "Insufficient space for update" }
                     val total = asset.size.takeIf { it > 0 } ?: body.contentLength()
@@ -431,8 +348,7 @@ object AppUpdateManager {
                             while (true) {
                                 val count = input.read(buffer)
                                 if (count < 0) break
-                                if (downloaded + count > asset.size) packageMismatch = true
-                                check(downloaded + count <= asset.size && downloaded + count <= MAX_APK_BYTES) {
+                                check(downloaded + count <= asset.size && downloaded + count <= MAX_UPDATE_APK_BYTES) {
                                     "Update exceeded the expected size"
                                 }
                                 check(updateDir.usableSpace > count + MIN_FREE_SPACE_BYTES) { "Insufficient space for update" }
@@ -445,7 +361,6 @@ object AppUpdateManager {
                     }
                 }
                 if (downloaded != asset.size || (!skipVerification && !verifyDigest(partial, asset.digest))) {
-                    packageMismatch = true
                     partial.delete()
                     mutableState.value = AppUpdateState.Error(UpdateFailure.DIGEST, release)
                     return@runCatching
@@ -469,7 +384,6 @@ object AppUpdateManager {
             }
             activeDownload = null
         }
-        packageMismatch
     }
 
     fun cancelDownload() {
@@ -908,22 +822,7 @@ object AppUpdateManager {
     private fun cachedAvailableRelease(): GitHubRelease? =
         runCatching { json.decodeFromString<GitHubRelease>(Settings.shared.cachedAvailableUpdateJson) }
             .getOrNull()
-            ?.takeIf {
-                if (it.isNightly) {
-                    followsNightlyUpdates(Settings.shared.updateChannel, currentVersion) && isNewNightly(it, confirm = true)
-                } else {
-                    it.isPublishedStable && compareVersions(it.version, currentVersion) > 0
-                }
-            }
-
-    private fun isNewNightly(
-        release: GitHubRelease,
-        confirm: Boolean,
-    ): Boolean {
-        val result = checkNightly(currentVersion, release.targetCommit, release.apk?.digest, Settings.shared.installedNightlyDigest)
-        if (confirm) Settings.shared.installedNightlyDigest = result.installedDigest
-        return result.available
-    }
+            ?.let { newestWeBossUpdate(listOf(it), currentVersion) }
 
     private fun cachedReleases(): List<GitHubRelease> =
         runCatching { json.decodeFromString<List<GitHubRelease>>(Settings.shared.cachedUpdateReleasesJson) }
@@ -936,13 +835,8 @@ object AppUpdateManager {
         context: Context,
         release: GitHubRelease,
     ) {
-        if (!Settings.shared.updateNotifications) return
+        if (!Settings.shared.updateNotifications || !canPostNotifications(context)) return
         if (Settings.shared.lastNotifiedUpdateVersion == release.updateKey) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
         val intent =
             Intent(context, MainActivity::class.java).apply {
                 action = MainActivity.ACTION_UPDATES
@@ -972,7 +866,7 @@ object AppUpdateManager {
         file: File,
         digest: String?,
     ): Boolean {
-        val expected = digest?.takeIf { it.matches(Regex("sha256:[0-9a-fA-F]{64}")) }?.removePrefix("sha256:") ?: return false
+        val expected = digest?.takeIf { it.matches(UPDATE_SHA256) }?.removePrefix("sha256:") ?: return false
         val messageDigest = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -1004,6 +898,8 @@ object AppUpdateManager {
             val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
             if (archive.packageName != context.packageName) return false
             val installed = packageManager.getPackageInfo(context.packageName, flags)
+            val installedCode = PackageInfoCompat.getLongVersionCode(installed)
+            if (PackageInfoCompat.getLongVersionCode(archive) <= installedCode) return false
             signerDigestsMatch(
                 installedCurrentSigners = installed.currentSignerBytes(),
                 archiveCurrentSigners = archive.currentSignerBytes(),
@@ -1040,24 +936,7 @@ object AppUpdateManager {
     }
 
     private fun sha256(value: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }
-
-    internal fun compareVersions(
-        left: String,
-        right: String,
-    ): Int {
-        val parsedLeft = ReleaseVersion.parse(left) ?: return 0
-        val parsedRight = ReleaseVersion.parse(right) ?: return 0
-        return parsedLeft.compareTo(parsedRight)
-    }
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-metrolist-v1"
-private val PREFERRED_APK_NAMES =
-    listOf(
-        "Metrolist.apk",
-        "Metrolist-Android-release.apk",
-        "androidApp-release.apk",
-        "nightly-Metrolist-Android-release.apk",
-    )
-private val BLOCKED_APK_MARKERS = listOf("debug", "unsigned", "unaligned", "test", "benchmark")
+private const val CACHE_SOURCE = "github-releases-weboss-v1"

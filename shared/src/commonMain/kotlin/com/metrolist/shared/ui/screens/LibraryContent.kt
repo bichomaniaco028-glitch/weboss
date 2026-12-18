@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -138,6 +139,7 @@ import com.metrolist.shared.settings.orderLibraryItems
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.CompactSearchBar
 import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.GridCard
 import com.metrolist.shared.ui.components.ListCard
@@ -167,6 +169,7 @@ import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.viewmodels.LibraryPresentation
 import com.metrolist.shared.viewmodels.LibraryPresentationInput
 import kotlinx.coroutines.flow.distinctUntilChanged
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.DragGestureDetector
@@ -517,6 +520,18 @@ fun LibraryContent(
                         horizontalArrangement = Arrangement.spacedBy(layout.horizontalGap),
                         verticalArrangement = Arrangement.spacedBy(layout.verticalGap),
                     ) {
+                        if (useWeBossLibraryStyle && onSearchQueryChange != null) {
+                            item(key = "library_search", contentType = "search", span = { GridItemSpan(maxLineSpan) }) {
+                                CompactSearchBar(
+                                    query = searchQuery,
+                                    onQueryChange = onSearchQueryChange,
+                                    placeholder = text.searchPlaceholder,
+                                    outlined = true,
+                                    onClose = if (searchQuery.isNotEmpty()) ({ onSearchQueryChange("") }) else null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                         item(key = "library_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
                             LibraryHeader(
                                 text = text,
@@ -524,12 +539,12 @@ fun LibraryContent(
                                 isGridView = isGridView,
                                 sortType = effectiveSortType,
                                 isSearchOpen = isSearchOpen,
-                                onSearchToggle = toggleSearch,
+                                onSearchToggle = if (useWeBossLibraryStyle) null else toggleSearch,
                                 onFilterChange = onFilterChange,
                                 onGridViewChange = onGridViewChange,
                             )
                         }
-                        if (onSearchQueryChange != null) {
+                        if (!useWeBossLibraryStyle && onSearchQueryChange != null) {
                             item(key = "library_search", contentType = "search", span = { GridItemSpan(maxLineSpan) }) {
                                 ExpandableSearchBar(
                                     visible = isSearchOpen,
@@ -725,7 +740,7 @@ private fun LibraryHeader(
     isGridView: Boolean,
     sortType: LibrarySortType,
     isSearchOpen: Boolean,
-    onSearchToggle: () -> Unit,
+    onSearchToggle: (() -> Unit)?,
     onFilterChange: (LibraryFilter?) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
 ) {
@@ -864,30 +879,32 @@ private fun LibraryHeader(
                         },
                     )
                 }
-                FilledTonalIconButton(
-                    onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                },
-                            contentColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                },
-                        ),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
-                        contentDescription = text.search,
-                    )
+                if (onSearchToggle != null) {
+                    FilledTonalIconButton(
+                        onClick = onSearchToggle,
+                        modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
+                        colors =
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor =
+                                    if (isSearchOpen) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    },
+                                contentColor =
+                                    if (isSearchOpen) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    },
+                            ),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
+                            contentDescription = text.search,
+                        )
+                    }
                 }
             }
             if (isDesktop && isGridView) {
@@ -998,7 +1015,36 @@ private fun AutoPlaylistItem(
         }
         weBossCover ?: libraryCover(playlist.type)
     }
-    if (isGridView) {
+    if (useWeBossLibraryStyle && !isGridView && customCover == null) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val iconModifier = Modifier.size(28.dp).then(artworkModifier)
+                if (cover != null && playlist.type in setOf("liked", "downloaded", "top100", "cached", "uploaded")) {
+                    Image(painterResource(cover), contentDescription = null, modifier = iconModifier)
+                } else {
+                    Icon(playlist.icon, contentDescription = null, modifier = iconModifier)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(playlist.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (playlist.subtitle.isNotBlank()) {
+                        Text(
+                            playlist.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                playlist.badge?.let { AutoPlaylistBadge(it, Modifier.padding(end = 8.dp)) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    } else if (isGridView) {
         Box(Modifier.fillMaxWidth()) {
             GridCard(
                 cover = cover,

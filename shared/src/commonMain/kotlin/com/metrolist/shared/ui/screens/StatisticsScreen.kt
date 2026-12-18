@@ -14,6 +14,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,19 +50,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.CarouselState
@@ -82,6 +83,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -105,6 +108,8 @@ import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.ListThumbnailSize
 import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.wrapped_top_artist
+import com.metrolist.shared.generated.resources.songs
 import com.metrolist.shared.generated.resources.albums
 import com.metrolist.shared.generated.resources.artists
 import com.metrolist.shared.generated.resources.back
@@ -122,6 +127,8 @@ import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.statistics
+import com.metrolist.shared.generated.resources.weboss_active_days
+import com.metrolist.shared.generated.resources.weboss_monthly_listening
 import com.metrolist.shared.generated.resources.statistics_activity
 import com.metrolist.shared.generated.resources.statistics_calendar_mode
 import com.metrolist.shared.generated.resources.statistics_choose_dates
@@ -139,8 +146,6 @@ import com.metrolist.shared.generated.resources.statistics_play_count_duration
 import com.metrolist.shared.generated.resources.statistics_plays
 import com.metrolist.shared.generated.resources.statistics_plays_label
 import com.metrolist.shared.generated.resources.statistics_time
-import com.metrolist.shared.generated.resources.wrapped
-import com.metrolist.shared.generated.resources.wrapped_short
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.HeaderPlaybackButtons
 import com.metrolist.shared.ui.components.LoadingScreen
@@ -161,6 +166,7 @@ import com.metrolist.shared.ui.statistics.StatisticsDateRange
 import com.metrolist.shared.ui.statistics.StatisticsDateRangePicker
 import com.metrolist.shared.ui.statistics.StatisticsPeriodMode
 import com.metrolist.shared.ui.statistics.StatisticsShareDialog
+import com.metrolist.shared.ui.statistics.rememberStatisticsFormatter
 import com.metrolist.shared.ui.statistics.calendarRange
 import com.metrolist.shared.ui.statistics.canExportStatistics
 import com.metrolist.shared.ui.statistics.statisticsDateRangeLabel
@@ -180,7 +186,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.metrolist.shared.ui.components.WeBossScreenTitle
+import com.metrolist.shared.ui.wrapped.WrappedHomeCardContent
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -329,33 +338,13 @@ fun StatisticsScreen(
             } else {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()) {
-                        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+                        val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
                         Column(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
                             val showWrapped =
                                 (today.month == Month.DECEMBER && today.day >= 3) || (today.month == Month.JANUARY && today.day == 1)
-                            LargeFlexibleTopAppBar(
-                                title = {
-                                    Text(
-                                        stringResource(Res.string.statistics),
-                                        fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
-                                        modifier = Modifier.semantics { heading() },
-                                    )
-                                },
+                            TopAppBar(
+                                title = { WeBossScreenTitle(stringResource(Res.string.statistics)) },
                                 navigationIcon = { onNavigateBack?.let { BackButton(it) } },
-                                actions = {
-                                    if (showWrapped) {
-                                        onOpenWrapped?.let { open ->
-                                            FilledTonalButton(
-                                                onClick = open,
-                                                shapes = ButtonDefaults.shapes(),
-                                                modifier = Modifier.padding(end = 16.dp),
-                                            ) {
-                                                val collapsed = scrollBehavior.state.collapsedFraction > 0.5f
-                                                Text(stringResource(if (collapsed) Res.string.wrapped_short else Res.string.wrapped))
-                                            }
-                                        }
-                                    }
-                                },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor = MaterialTheme.colorScheme.surface,
@@ -411,6 +400,16 @@ fun StatisticsScreen(
                                     contentPadding = PaddingValues(bottom = 96.dp + bottomContentPadding),
                                     verticalArrangement = Arrangement.spacedBy(18.dp),
                                 ) {
+                                    if (showWrapped && onOpenWrapped != null) {
+                                        item("wrapped_card") {
+                                            WrappedHomeCardContent(today.year.toString(), onOpenWrapped)
+                                        }
+                                    }
+                                    if (state.hasLoaded && state.errorMessage == null && state.totalPlays > 0) {
+                                        item("we_boss_listening_summary") {
+                                            ListeningSummary(state, onItemClick)
+                                        }
+                                    }
                                     item {
                                         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(
@@ -439,6 +438,7 @@ fun StatisticsScreen(
                                     if (state.isLoading && !state.hasLoaded) {
                                         item { LoadingScreen(Modifier.fillMaxWidth().height(160.dp)) }
                                     } else {
+                                        item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
                                         item {
                                             StatisticsCarousel(trackCount(state.tracks.size), state.tracks, tracksState, onItemClick, {
                                                 openDetail(StatisticsDetail.TRACKS)
@@ -454,7 +454,6 @@ fun StatisticsScreen(
                                                 openDetail(StatisticsDetail.ARTISTS)
                                             }, onItemMenu, onArtistVisible, artistLookupGeneration)
                                         }
-                                        item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
                                         item {
                                             StatisticsCard(stringResource(Res.string.statistics_activity)) {
                                                 val range =
@@ -677,6 +676,90 @@ private fun StatisticsCard(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Column(Modifier.padding(16.dp)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun ListeningSummary(state: StatisticsUiState, onItemClick: (StatisticsItem) -> Unit) {
+    val artist = state.artists.firstOrNull()
+    val songs = state.tracks.take(3)
+    val monthlyPlays = remember(state.dailyStats) {
+        state.dailyStats.entries.mapNotNull { (day, plays) ->
+            runCatching { LocalDate.parse(day) }.getOrNull()?.let { date ->
+                day.take(7) to (date to plays)
+            }
+        }.groupBy({ it.first }, { it.second }).entries.sortedBy { it.key }.takeLast(12).map { (_, days) ->
+            days.first().first to days.sumOf { it.second }
+        }
+    }
+    val formatter = rememberStatisticsFormatter()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SummaryCard(
+                stringResource(Res.string.statistics_time),
+                if (hasMeasuredPlayTime(state.totalTimeMs)) statisticsDuration(state.totalTimeMs)
+                else stringResource(Res.string.statistics_no_data),
+                Modifier.weight(1f),
+            )
+            SummaryCard(
+                stringResource(Res.string.weboss_active_days),
+                state.dailyStats.count { it.value > 0 }.toString(),
+                Modifier.weight(1f),
+            )
+        }
+        if (artist != null || songs.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                artist?.let { item ->
+                    Card(onClick = { onItemClick(item) }, modifier = Modifier.weight(1f).fillMaxHeight(), enabled = item.isClickable) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(stringResource(Res.string.wrapped_top_artist), style = MaterialTheme.typography.labelMedium)
+                            AsyncImage(item.thumbnailUrl.orEmpty(), modifier = Modifier.size(44.dp).clip(CircleShape))
+                            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (songs.isNotEmpty()) {
+                    Card(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(Res.string.songs), style = MaterialTheme.typography.labelMedium)
+                            songs.forEachIndexed { index, item ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text((index + 1).toString(), style = MaterialTheme.typography.labelSmall)
+                                    AsyncImage(item.thumbnailUrl.orEmpty(), modifier = Modifier.size(20.dp).clip(RoundedCornerShape(3.dp)))
+                                    Text(item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (monthlyPlays.size > 1) {
+            val maximum = monthlyPlays.maxOf { it.second }.coerceAtLeast(1)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.weboss_monthly_listening), style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        monthlyPlays.forEach { (date, plays) ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.fillMaxWidth().height(62.dp), contentAlignment = Alignment.BottomCenter) {
+                                    Box(
+                                        Modifier.fillMaxWidth().height((60f * plays / maximum).dp).background(
+                                            Brush.verticalGradient(listOf(Color(0xFF19CBEB), Color(0xFF732DF2))),
+                                            RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp),
+                                        ),
+                                    )
+                                }
+                                Text(formatter.month(date).take(3), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

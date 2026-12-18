@@ -8,6 +8,10 @@ package com.metrolist.android.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import com.metrolist.android.R
+import com.metrolist.android.ui.PlaylistCollaborationDialog
+import com.metrolist.android.ui.canAddToCollaborativePlaylist
+import com.metrolist.shared.generated.resources.add_a_song
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -143,6 +147,7 @@ import com.metrolist.shared.settings.HiddenLibraryItems
 import com.metrolist.shared.settings.SavedPlaylistSongSorting
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AddSongSheetContent
@@ -323,6 +328,10 @@ fun PlaylistScreen(
     val isLocalPlaylist = playlistInfo?.isLocal == true || playlistId.startsWith("LP")
     val canRemoveFromLibrary = !isLocalPlaylist && (isFavorite || isEditablePlaylist)
     val canEditSingle = playlistInfo?.canEdit == true && (isLocalPlaylist || GlobalYouTubeRepository.instance.canManagePlaylists())
+    var showCollaboration by remember(playlistId) { mutableStateOf(false) }
+    if (showCollaboration) {
+        PlaylistCollaborationDialog(playlistId = playlistId, onDismiss = { showCollaboration = false })
+    }
     var showCoverMethodDialog by remember { mutableStateOf(false) }
     var isCoverUploading by remember { mutableStateOf(false) }
 
@@ -1103,18 +1112,46 @@ fun PlaylistScreen(
                         } else {
                             null
                         },
-                    additionalActions =
+                    additionalActions = buildList {
+                        val session by GlobalYouTube.innerTube.sessionFlow.collectAsState()
+                        var canContribute by remember(playlist.id, session.generation) { mutableStateOf(false) }
+                        LaunchedEffect(playlist.id, session.generation, isEditablePlaylist) {
+                            canContribute = !isLocalPlaylist && !isEditablePlaylist && canAddToCollaborativePlaylist(playlist.id)
+                        }
+                        if (canContribute && !isEditablePlaylist) {
+                            add(
+                                PlayerMenuAction(
+                                    icon = MetrolistIcons.Default.Add,
+                                    title = stringResource(Res.string.add_a_song),
+                                    onClick = {
+                                        showMenu = false
+                                        showAddSongSheet = true
+                                    },
+                                ),
+                            )
+                        }
                         if (!canEditSingle) {
-                            listOf(
+                            add(
                                 PlayerMenuAction(
                                     icon = MetrolistIcons.Outlined.Edit,
                                     title = stringResource(Res.string.edit_playlist_cover),
                                     onClick = { openFullEdit() },
                                 ),
                             )
-                        } else {
-                            emptyList()
-                        },
+                        }
+                        if (canEditSingle && !isLocalPlaylist) {
+                            add(
+                                PlayerMenuAction(
+                                    icon = MetrolistIcons.Outlined.Group,
+                                    title = context.getString(R.string.playlist_collaboration),
+                                    onClick = {
+                                        showMenu = false
+                                        showCollaboration = true
+                                    },
+                                ),
+                            )
+                        }
+                    },
                     onDelete =
                         if ((isEditablePlaylist && isLocalPlaylist) || canRemoveFromLibrary) {
                             { showDeleteDialog = true }

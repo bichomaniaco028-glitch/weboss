@@ -106,8 +106,6 @@ import com.metrolist.shared.generated.resources.settings_release_overview
 import com.metrolist.shared.generated.resources.settings_share_apk_summary
 import com.metrolist.shared.generated.resources.update_pending
 import com.metrolist.shared.generated.resources.updates_auto_check
-import com.metrolist.shared.generated.resources.updates_auto_install
-import com.metrolist.shared.generated.resources.updates_auto_install_desc
 import com.metrolist.shared.generated.resources.updates_changelog
 import com.metrolist.shared.generated.resources.updates_changelogs
 import com.metrolist.shared.generated.resources.updates_check
@@ -129,8 +127,6 @@ import com.metrolist.shared.generated.resources.updates_installing_description
 import com.metrolist.shared.generated.resources.updates_installing_prompt_description
 import com.metrolist.shared.generated.resources.updates_installing_title
 import com.metrolist.shared.generated.resources.updates_last_check
-import com.metrolist.shared.generated.resources.updates_nightly_builds
-import com.metrolist.shared.generated.resources.updates_nightly_builds_desc
 import com.metrolist.shared.generated.resources.updates_no_updates
 import com.metrolist.shared.generated.resources.updates_notification_settings
 import com.metrolist.shared.generated.resources.updates_notifications
@@ -154,9 +150,6 @@ import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.update.GitHubMarkdown
 import com.metrolist.shared.ui.update.UpdateInfo
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
-import com.metrolist.shared.update.UPDATE_CHANNEL_NIGHTLY
-import com.metrolist.shared.update.UPDATE_CHANNEL_STABLE
-import com.metrolist.shared.update.followsNightlyUpdates
 import com.metrolist.shared.utils.FileSizeUnits
 import com.metrolist.shared.utils.formatFileSize
 import kotlinx.coroutines.CancellationException
@@ -186,11 +179,8 @@ fun UpdatesScreen(
 
     var notificationsAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     var installMethod by remember { mutableStateOf(AppUpdateManager.installMethod()) }
-    var autoInstall by remember { mutableStateOf(AppSettings.shared.autoInstallUpdates) }
-    var canAutoInstall by remember { mutableStateOf(AppUpdateManager.canInstallWithoutPrompt(context)) }
     LifecycleResumeEffect(context) {
         notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        canAutoInstall = AppUpdateManager.canInstallWithoutPrompt(context)
         onPauseOrDispose { }
     }
     val rootDenied = stringResource(Res.string.updates_root_unavailable)
@@ -202,10 +192,6 @@ fun UpdatesScreen(
             AppSettings.shared.updateNotifications = granted
             notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
-
-    var nightlyBuilds by remember {
-        mutableStateOf(followsNightlyUpdates(AppSettings.shared.updateChannel, AppUpdateManager.currentVersion))
-    }
 
     LaunchedEffect(Unit) {
         AppUpdateManager.loadReleaseHistory()
@@ -227,17 +213,6 @@ fun UpdatesScreen(
                         wrapTitle = true,
                         checked = AppSettings.shared.checkForUpdates,
                         onCheckedChange = { AppSettings.shared.checkForUpdates = it },
-                    ),
-                    switchSettingsItem(
-                        title = stringResource(Res.string.updates_nightly_builds),
-                        description = stringResource(Res.string.updates_nightly_builds_desc),
-                        wrapTitle = true,
-                        checked = nightlyBuilds,
-                        onCheckedChange = { enabled ->
-                            AppSettings.shared.updateChannel = if (enabled) UPDATE_CHANNEL_NIGHTLY else UPDATE_CHANNEL_STABLE
-                            nightlyBuilds = enabled
-                            scope.launch { AppUpdateManager.check(context) }
-                        },
                     ),
                     listChooserSettingsItem(
                         title = stringResource(Res.string.updates_install_method),
@@ -269,19 +244,7 @@ fun UpdatesScreen(
                                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                     }
                                 }
-                                canAutoInstall = AppUpdateManager.canInstallWithoutPrompt(context)
                             }
-                        },
-                    ),
-                    switchSettingsItem(
-                        title = stringResource(Res.string.updates_auto_install),
-                        description = stringResource(Res.string.updates_auto_install_desc),
-                        wrapTitle = true,
-                        checked = autoInstall && canAutoInstall,
-                        enabled = canAutoInstall,
-                        onCheckedChange = { enabled ->
-                            AppSettings.shared.autoInstallUpdates = enabled
-                            autoInstall = enabled
                         },
                     ),
                     switchSettingsItem(

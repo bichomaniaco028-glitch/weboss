@@ -584,13 +584,13 @@
     <string name="updates_changelog">Registro de cambios</string>
     <string name="updates_install">Instalar</string>
     <string name="updates_retry">Intentar de nuevo</string>
-    <string name="updates_available_title">Metrolist %1$s está disponible</string>
+    <string name="updates_available_title">WeBoss %1$s está disponible</string>
     <string name="updates_available_message">Toca Actualizar para descargar la actualización y continuar con el instalador de Android.</string>
     <string name="updates_changelog_preview">Novedades</string>
     <string name="updates_pending_parenthetical">(actualización pendiente)</string>
     <string name="update_pending">Actualización pendiente</string>
     <string name="updates_action">Actualizar</string>
-    <string name="updates_notification_title">Metrolist %1$s está listo</string>
+    <string name="updates_notification_title">WeBoss %1$s está listo</string>
     <string name="updates_notification_text">Toca para descargar e instalar la actualización</string>
     <string name="updates_channel_name">Actualizaciones de la app</string>
     <string name="updates_channel_description">Notificaciones sobre nuevas versiones de Metrolist</string>

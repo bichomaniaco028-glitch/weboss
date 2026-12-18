@@ -1283,6 +1283,10 @@ fun PlayerScreen(
             }
 
             val queueSession = rememberQueueSession(viewModel)
+            var isWeBossQueueVisible by remember { mutableStateOf(false) }
+            fun closeWeBossQueue() {
+                isWeBossQueueVisible = false
+            }
             val queueFocusRequester = remember { FocusRequester() }
             val queueFocusModifier = if (isTv) Modifier.focusRequester(queueFocusRequester).focusGroup() else Modifier
             var restorePlayerFocusAfterQueue by remember { mutableStateOf(false) }
@@ -2927,7 +2931,8 @@ fun PlayerScreen(
                                             },
                                             onQueue = {
                                                 hapticManager.perform(HapticEvent.PRESS)
-                                                openQueueSheet()
+                                                if (uiState.isLyricsExpanded) viewModel.setLyricsVisible(false)
+                                                isWeBossQueueVisible = true
                                             },
                                             modifier = Modifier.padding(bottom = navigationBarBottomPadding),
                                         )
@@ -3081,6 +3086,39 @@ fun PlayerScreen(
                         )
                     ) {
                         LoadingScreen()
+                    }
+
+                    if (useWeBossBottomBar && isWeBossQueueVisible) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize().padding(top = queueSheetTopPadding),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            CompositionLocalProvider(
+                                LocalPlayerContentActive provides playerContentState.isActive,
+                                LocalPlayerPositionActive provides playerContentState.isPositionActive,
+                            ) {
+                                QueueScreen(
+                                    session = queueSession,
+                                    viewModel = viewModel,
+                                    onClose = ::closeWeBossQueue,
+                                    onShowSleepTimer = { showSleepTimerDialog = true },
+                                    onNavigateToAlbum = { albumId ->
+                                        closeWeBossQueue()
+                                        onNavigateToAlbum(albumId)
+                                    },
+                                    onNavigateToArtist = { artistId ->
+                                        closeWeBossQueue()
+                                        onNavigateToArtist(artistId)
+                                    },
+                                    onNavigateToListenTogether = {
+                                        closeWeBossQueue()
+                                        onNavigateToListenTogether()
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    backHandlerEnabled = isPlayerBackHandlerEnabled,
+                                )
+                            }
+                        }
                     }
 
                     if (showDeviceConnectSheet) {
